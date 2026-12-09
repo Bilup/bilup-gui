@@ -18,23 +18,112 @@ import styles from './modal.css';
 const MIN_VISIBLE = 120;
 // Used to keep the header (and therefore the drag handle) reachable vertically.
 const HEADER_HEIGHT = 48;
+// Keep in sync with $z-index-modal in src/css/z-index.css.
+const Z_INDEX_MODAL = 510;
+const POSITION_KEY_PREFIX = 'bilup:modal-position:';
+
+let topWindowZIndex = Z_INDEX_MODAL;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+const clampBetween = (value, a, b) => clamp(value, Math.min(a, b), Math.max(a, b));
+
+const readStoredPosition = id => {
+    try {
+        const stored = JSON.parse(window.localStorage.getItem(POSITION_KEY_PREFIX + id));
+        if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y)) {
+            return {x: stored.x, y: stored.y};
+        }
+    } catch (e) {
+        // Unavailable or corrupt storage: fall back to the default position.
+    }
+    return {x: 0, y: 0};
+};
+
+const storePosition = (id, x, y) => {
+    try {
+        window.localStorage.setItem(POSITION_KEY_PREFIX + id, JSON.stringify({x, y}));
+    } catch (e) {
+        // Ignore quota and availability errors.
+    }
+};
 
 class ModalComponent extends React.Component {
     constructor (props) {
         super(props);
-        this.state = {
-            offsetX: 0,
-            offsetY: 0
-        };
+        // Kept out of React state on purpose: the offset is applied straight to
+        // the DOM while dragging, so a 60Hz drag does not re-render the modal.
+        this.offset = {x: 0, y: 0};
+        this.baseRect = null;
+        this.viewport = null;
         this.contentRef = null;
         this.setContentRef = this.setContentRef.bind(this);
+        this.handleWindowMouseDown = this.handleWindowMouseDown.bind(this);
         this.handleDragStart = this.handleDragStart.bind(this);
         this.handleDrag = this.handleDrag.bind(this);
+        this.handleDragStop = this.handleDragStop.bind(this);
+    }
+    componentDidMount () {
+        if (this.contentRef) {
+            this.contentRef.addEventListener('mousedown', this.handleWindowMouseDown);
+        }
+        this.raiseWindow();
+        if (this.props.id && !this.props.fullScreen) {
+            this.offset = readStoredPosition(this.props.id);
+            this.clampToViewport();
+            this.applyTransform();
+        }
+    }
+    componentWillUnmount () {
+        if (this.contentRef) {
+            this.contentRef.removeEventListener('mousedown', this.handleWindowMouseDown);
+        }
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
     }
     setContentRef (element) {
         this.contentRef = element;
+    }
+    // A newly opened window, or one the user clicked in, goes on top.
+    raiseWindow () {
+        const overlay = this.contentRef && this.contentRef.parentNode;
+        if (overlay) {
+            topWindowZIndex += 1;
+            overlay.style.zIndex = String(topWindowZIndex);
+        }
+    }
+    handleWindowMouseDown () {
+        this.raiseWindow();
+    }
+    clampToViewport () {
+        const element = this.contentRef;
+        if (!element) {
+            return;
+        }
+        const rect = element.getBoundingClientRect();
+        const {minX, maxX} = this.getHorizontalRange(rect);
+        const {minY, maxY} = this.getVerticalRange(rect);
+        this.offset.x = clampBetween(this.offset.x, minX, maxX);
+        this.offset.y = clampBetween(this.offset.y, minY, maxY);
+    }
+    getHorizontalRange (rect) {
+        return {
+            minX: MIN_VISIBLE - rect.right,
+            maxX: window.innerWidth - MIN_VISIBLE - rect.left
+        };
+    }
+    getVerticalRange (rect) {
+        return {
+            minY: -rect.top,
+            maxY: window.innerHeight - HEADER_HEIGHT - rect.top
+        };
+    }
+    applyTransform () {
+        if (!this.contentRef) {
+            return;
+        }
+        const {x, y} = this.offset;
+        this.contentRef.style.transform = (x === 0 && y === 0) ? '' : `translate(${x}px, ${y}px)`;
     }
     handleDragStart (event) {
         if (this.props.fullScreen || !this.props.draggable) {
@@ -46,40 +135,58 @@ class ModalComponent extends React.Component {
             target.closest('button, a, input, select, textarea, [role="button"]')) {
             return false;
         }
+        const element = this.contentRef;
+        if (!element) {
+            return false;
+        }
+        // Cache the untransformed geometry once, instead of measuring on every move.
+        const rect = element.getBoundingClientRect();
+        this.baseRect = {
+            left: rect.left - this.offset.x,
+            top: rect.top - this.offset.y,
+            right: rect.right - this.offset.x,
+            width: rect.width
+        };
+        this.viewport = {
+            width: window.innerWidth,
+            height: window.innerHeight
+        };
+        // Keep the page from selecting text while the pointer travels over it.
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+        this.raiseWindow();
         return true;
     }
     handleDrag (event, {deltaX, deltaY}) {
-        const element = this.contentRef;
-        if (!element || (deltaX === 0 && deltaY === 0)) {
+        if (!this.baseRect || !this.viewport || !this.contentRef) {
             return;
         }
-        const rect = element.getBoundingClientRect();
-        const viewportWidth = window.innerWidth;
-        const viewportHeight = window.innerHeight;
-        // Clamp the delta so the window cannot be dragged completely out of view.
-        const nextDeltaX = clamp(
-            deltaX,
-            MIN_VISIBLE - rect.right,
-            viewportWidth - MIN_VISIBLE - rect.left
-        );
-        const nextDeltaY = clamp(
-            deltaY,
-            -rect.top,
-            viewportHeight - HEADER_HEIGHT - rect.top
-        );
-        if (nextDeltaX === 0 && nextDeltaY === 0) {
+        const {minX, maxX} = this.getHorizontalRange({
+            left: this.baseRect.left,
+            right: this.baseRect.right
+        });
+        const {minY, maxY} = this.getVerticalRange({
+            top: this.baseRect.top
+        });
+        const x = clampBetween(this.offset.x + deltaX, minX, maxX);
+        const y = clampBetween(this.offset.y + deltaY, minY, maxY);
+        if (x === this.offset.x && y === this.offset.y) {
             return;
         }
-        this.setState(state => ({
-            offsetX: state.offsetX + nextDeltaX,
-            offsetY: state.offsetY + nextDeltaY
-        }));
+        this.offset.x = x;
+        this.offset.y = y;
+        this.applyTransform();
+    }
+    handleDragStop () {
+        this.baseRect = null;
+        this.viewport = null;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        if (this.props.id) {
+            storePosition(this.props.id, this.offset.x, this.offset.y);
+        }
     }
     render () {
-        const {offsetX, offsetY} = this.state;
-        // Only touch the transform once the window has actually been moved, so
-        // modals keep their original stacking/containing-block behaviour until then.
-        const isMoved = offsetX !== 0 || offsetY !== 0;
         return (
             <ReactModal
                 isOpen
@@ -89,11 +196,6 @@ class ModalComponent extends React.Component {
                 contentLabel={this.props.contentLabel}
                 contentRef={this.setContentRef}
                 overlayClassName={styles.modalOverlay}
-                style={{
-                    content: isMoved ? {
-                        transform: `translate(${offsetX}px, ${offsetY}px)`
-                    } : {}
-                }}
                 onRequestClose={this.props.onRequestClose}
             >
                 <Box
@@ -105,6 +207,7 @@ class ModalComponent extends React.Component {
                         disabled={this.props.fullScreen || !this.props.draggable}
                         onDrag={this.handleDrag}
                         onStart={this.handleDragStart}
+                        onStop={this.handleDragStop}
                     >
                         <div className={classNames(styles.header, this.props.headerClassName)}>
                             {this.props.onHelp ? (
@@ -187,6 +290,7 @@ ModalComponent.propTypes = {
     fullScreen: PropTypes.bool,
     headerClassName: PropTypes.string,
     headerImage: PropTypes.string,
+    id: PropTypes.string,
     isRtl: PropTypes.bool,
     onHelp: PropTypes.func,
     onRequestClose: PropTypes.func

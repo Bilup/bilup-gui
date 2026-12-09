@@ -9,8 +9,11 @@
     right: 0;
     bottom: 0;
     z-index: $z-index-modal;
-    background-color: $ui-modal-overlay;
     color: $ui-modal-foreground;
+
+    /* Windows float above the editor: no dimming backdrop, and clicks go
+       through to the editor instead of being swallowed by a full-screen layer. */
+    pointer-events: none;
 }
 
 .modal-content * {
@@ -20,6 +23,10 @@
 .modal-content {
     margin: 100px auto;
     outline: none;
+
+    /* The overlay ignores pointer events so the editor stays usable; the window
+       itself must opt back in. */
+    pointer-events: auto;
     border: 4px solid $ui-white-transparent;
     padding: 0;
     border-radius: $space;
@@ -82,6 +89,10 @@ $sides: 20rem;
     /* The header doubles as the drag handle of the modal window. */
     cursor: move;
     touch-action: none;
+}
+
+.header:active {
+    cursor: grabbing;
 }
 
 .header-item {
