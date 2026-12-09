@@ -47,6 +47,17 @@
     margin-right: 0.5rem;
 }
 
+/* Optional icon or color swatch shown before the label of a setting row. */
+.setting-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 0.5rem;
+}
+
+.setting-icon img {
+    display: block;
+}
+
 .help-icon {
     position: relative;
     border: 0;

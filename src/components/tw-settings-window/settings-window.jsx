@@ -16,12 +16,12 @@ const messages = defineMessages({
     title: {
         defaultMessage: 'Settings',
         description: 'Title of the settings window',
-        id: 'tw.settingsWindow.title'
+        id: 'gui.menuBar.settings'
     },
     language: {
         defaultMessage: 'Language',
         description: 'Settings window category for language options',
-        id: 'tw.settingsWindow.language'
+        id: 'gui.menuBar.language'
     },
     theme: {
         defaultMessage: 'Theme',
@@ -31,7 +31,7 @@ const messages = defineMessages({
     advanced: {
         defaultMessage: 'Advanced',
         description: 'Settings window category for advanced options',
-        id: 'tw.settingsWindow.advanced'
+        id: 'tw.menuBar.advanced'
     }
 });
 

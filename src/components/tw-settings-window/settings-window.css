@@ -62,27 +62,11 @@
 }
 
 .pane {
-    padding: 1.5rem 2rem 2rem;
-}
-
-.pane-title {
-    margin: 0 0 1.25rem;
-    font-size: 1.125rem;
-    font-weight: bold;
-    color: $text-primary;
+    padding: 1rem 1.5rem 1.5rem;
 }
 
 .section {
-    margin: 0 0 1.75rem;
-}
-
-.section-title {
-    margin: 0 0 0.5rem;
-    font-size: 0.75rem;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: $text-primary;
+    margin: 0 0 1.25rem;
 }
 
 .option-list {
@@ -90,80 +74,10 @@
     flex-direction: column;
 }
 
-.option {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    margin: 0 0 0.25rem;
-    padding: 0.6rem 0.75rem;
-    border: 2px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: $text-primary;
-    font-family: inherit;
-    font-size: 0.875rem;
-    text-align: left;
-    cursor: pointer;
-}
-
-.option:hover {
-    background: $ui-tertiary;
-}
-
-.option.selected {
-    border-color: $looks-secondary;
-}
-
-.option-icon {
-    flex-shrink: 0;
-    margin-right: 0.75rem;
-}
-
-.option-label {
-    flex-grow: 1;
-}
-
-.option-check {
-    margin-left: 0.75rem;
-    font-weight: bold;
-    color: $looks-secondary;
-}
-
-.accent-row {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.accent-option {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin: 0 0.5rem 0.5rem 0;
-    padding: 0.5rem 0.75rem;
-    border: 2px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: $text-primary;
-    font-family: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-}
-
-.accent-option:hover {
-    background: $ui-tertiary;
-}
-
-.accent-option.selected {
-    border-color: $looks-secondary;
-}
-
 .accent-swatch {
     display: block;
     width: 20px;
     height: 20px;
-    margin-right: 0.5rem;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }

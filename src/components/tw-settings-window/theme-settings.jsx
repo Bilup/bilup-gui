@@ -1,4 +1,3 @@
-import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, FormattedMessage} from 'react-intl';
@@ -17,6 +16,8 @@ import {
     Theme
 } from '../../lib/themes/index.js';
 
+import {ToggleSetting, SettingHeader} from './setting.jsx';
+
 import darkModeIcon from '../menu-bar/tw-moon.svg';
 import lightModeIcon from '../menu-bar/tw-sun.svg';
 import blocksLightIcon from '../menu-bar/tw-blocks-three.svg';
@@ -27,14 +28,9 @@ import accentRainbowIcon from '../menu-bar/tw-accent-rainbow.svg';
 import styles from './settings-window.css';
 
 const messages = defineMessages({
-    title: {
-        defaultMessage: 'Theme',
-        description: 'Settings window theme category title',
-        id: 'tw.settingsWindow.themeTitle'
-    },
     appearance: {
         defaultMessage: 'Appearance',
-        description: 'Settings window theme section for light or dark mode',
+        description: 'Settings window section for light or dark mode',
         id: 'tw.settingsWindow.appearance'
     },
     light: {
@@ -46,16 +42,6 @@ const messages = defineMessages({
         defaultMessage: 'Dark',
         description: 'Dark appearance option',
         id: 'tw.settingsWindow.dark'
-    },
-    accent: {
-        defaultMessage: 'Accent Color',
-        description: 'Settings window theme section for the accent color',
-        id: 'tw.settingsWindow.accent'
-    },
-    blockColors: {
-        defaultMessage: 'Block Colors',
-        description: 'Settings window theme section for block colors',
-        id: 'tw.settingsWindow.blockColors'
     }
 });
 
@@ -114,157 +100,98 @@ const appearanceOptions = [
 const accentOptions = [ACCENT_RED, ACCENT_PURPLE, ACCENT_BLUE, ACCENT_RAINBOW];
 const blockColorOptions = [BLOCKS_THREE, BLOCKS_HIGH_CONTRAST, BLOCKS_DARK];
 
-const AppearanceOption = ({id, icon, message, selected, onSelect}) => (
-    <button
-        className={classNames(styles.option, {
-            [styles.selected]: selected
-        })}
-        // eslint-disable-next-line react/jsx-no-bind
-        onClick={() => onSelect(id)}
-    >
+const iconImage = (src, size) => (
+    <img
+        src={src}
+        draggable={false}
+        width={size}
+        height={size}
+    />
+);
+
+const accentIcon = id => (
+    id === ACCENT_RAINBOW ? (
         <img
-            className={styles.optionIcon}
-            src={icon}
+            className={styles.accentSwatch}
+            src={accentRainbowIcon}
             draggable={false}
-            width={24}
-            height={24}
+            alt=""
         />
-        <span className={styles.optionLabel}>
-            <FormattedMessage {...message} />
-        </span>
-        {selected ? <span className={styles.optionCheck}>{'✓'}</span> : null}
-    </button>
-);
-
-AppearanceOption.propTypes = {
-    id: PropTypes.string,
-    icon: PropTypes.string,
-    message: PropTypes.object,
-    selected: PropTypes.bool,
-    onSelect: PropTypes.func
-};
-
-const AccentOption = ({id, selected, onSelect}) => (
-    <button
-        className={classNames(styles.accentOption, {
-            [styles.selected]: selected
-        })}
-        // eslint-disable-next-line react/jsx-no-bind
-        onClick={() => onSelect(id)}
-    >
-        {id === ACCENT_RAINBOW ? (
-            <img
-                className={styles.accentSwatch}
-                src={accentRainbowIcon}
-                draggable={false}
-            />
-        ) : (
-            <span
-                className={styles.accentSwatch}
-                style={{
-                    // Don't evaluate var(...) with the values currently applied.
-                    backgroundColor: ACCENT_MAP[id].guiColors['looks-secondary'],
-                    backgroundImage: ACCENT_MAP[id].guiColors['menu-bar-background-image']
-                }}
-            />
-        )}
-        <span className={styles.accentLabel}>
-            <FormattedMessage {...accentMessages[id]} />
-        </span>
-    </button>
-);
-
-AccentOption.propTypes = {
-    id: PropTypes.string,
-    selected: PropTypes.bool,
-    onSelect: PropTypes.func
-};
-
-const BlockColorOption = ({id, selected, onSelect}) => (
-    <button
-        className={classNames(styles.option, {
-            [styles.selected]: selected
-        })}
-        // eslint-disable-next-line react/jsx-no-bind
-        onClick={() => onSelect(id)}
-    >
-        <img
-            className={styles.optionIcon}
-            src={blockColorIcons[id]}
-            draggable={false}
-            width={24}
+    ) : (
+        <span
+            className={styles.accentSwatch}
+            style={{
+                // Don't evaluate var(...) with the values currently applied.
+                backgroundColor: ACCENT_MAP[id].guiColors['looks-secondary'],
+                backgroundImage: ACCENT_MAP[id].guiColors['menu-bar-background-image']
+            }}
         />
-        <span className={styles.optionLabel}>
-            <FormattedMessage {...blockColorMessages[id]} />
-        </span>
-        {selected ? <span className={styles.optionCheck}>{'✓'}</span> : null}
-    </button>
+    )
 );
-
-BlockColorOption.propTypes = {
-    id: PropTypes.string,
-    selected: PropTypes.bool,
-    onSelect: PropTypes.func
-};
 
 const ThemeSettings = ({onChangeTheme, theme}) => {
-    const handleGuiChange = gui => onChangeTheme(theme.set('gui', gui));
-    const handleAccentChange = accent => onChangeTheme(theme.set('accent', accent));
-    const handleBlocksChange = blocks => onChangeTheme(theme.set('blocks', blocks));
+    const setGui = gui => onChangeTheme(theme.set('gui', gui));
+    const setAccent = accent => onChangeTheme(theme.set('accent', accent));
+    const setBlocks = blocks => onChangeTheme(theme.set('blocks', blocks));
     return (
         <div className={styles.pane}>
-            <h2 className={styles.paneTitle}>
-                <FormattedMessage {...messages.title} />
-            </h2>
-
             <div className={styles.section}>
-                <h3 className={styles.sectionTitle}>
+                <SettingHeader>
                     <FormattedMessage {...messages.appearance} />
-                </h3>
+                </SettingHeader>
                 <div className={styles.optionList}>
                     {appearanceOptions.map(option => (
-                        <AppearanceOption
+                        <ToggleSetting
                             key={option.id}
-                            id={option.id}
-                            icon={option.icon}
-                            message={option.message}
-                            selected={theme.gui === option.id}
+                            checked={theme.gui === option.id}
+                            icon={iconImage(option.icon, 24)}
+                            label={<FormattedMessage {...option.message} />}
                             // eslint-disable-next-line react/jsx-no-bind
-                            onSelect={handleGuiChange}
+                            onChange={() => setGui(option.id)}
                         />
                     ))}
                 </div>
             </div>
 
             <div className={styles.section}>
-                <h3 className={styles.sectionTitle}>
-                    <FormattedMessage {...messages.accent} />
-                </h3>
-                <div className={styles.accentRow}>
+                <SettingHeader>
+                    <FormattedMessage
+                        defaultMessage="Accent"
+                        description="Label for the accent color settings"
+                        id="tw.menuBar.accent"
+                    />
+                </SettingHeader>
+                <div className={styles.optionList}>
                     {accentOptions.map(id => (
-                        <AccentOption
+                        <ToggleSetting
                             key={id}
-                            id={id}
-                            selected={theme.accent === id}
+                            checked={theme.accent === id}
+                            icon={accentIcon(id)}
+                            label={<FormattedMessage {...accentMessages[id]} />}
                             // eslint-disable-next-line react/jsx-no-bind
-                            onSelect={handleAccentChange}
+                            onChange={() => setAccent(id)}
                         />
                     ))}
                 </div>
             </div>
 
             <div className={styles.section}>
-                <h3 className={styles.sectionTitle}>
-                    <FormattedMessage {...messages.blockColors} />
-                </h3>
+                <SettingHeader>
+                    <FormattedMessage
+                        defaultMessage="Block Colors"
+                        description="Label for the block color settings"
+                        id="tw.menuBar.blockColors"
+                    />
+                </SettingHeader>
                 <div className={styles.optionList}>
                     {blockColorOptions.map(id => (
-                        <BlockColorOption
+                        <ToggleSetting
                             key={id}
-                            id={id}
-                            selected={theme.blocks === id}
+                            checked={theme.blocks === id}
+                            icon={iconImage(blockColorIcons[id], 24)}
+                            label={<FormattedMessage {...blockColorMessages[id]} />}
                             // eslint-disable-next-line react/jsx-no-bind
-                            onSelect={handleBlocksChange}
+                            onChange={() => setBlocks(id)}
                         />
                     ))}
                 </div>
