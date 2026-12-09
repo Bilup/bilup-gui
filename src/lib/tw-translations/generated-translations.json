@@ -108,7 +108,7 @@
     "tw.gui.defaultProjectTitle": "作品",
     "tw.guiDefaultTitle": "让 Scratch 作品快如闪电",
     "tw.home.credit": "备注与鸣谢",
-    "tw.home.description": "{APP_NAME} 是一款可以将作品编译成 JavaScript，使其运行速度快如闪电的 Scratch 的修改版。不妨在上面输入一个 Scratch 官网的作品 ID 或网页链接，或者在下面选择一个特色作品。",
+    "tw.home.description": "{APP_NAME} 是一款可以将作品编译成 JavaScript，使其运行速度快如闪电的 Scratch 的修改版。不妨在上面输入一个 Scratch 官网的作品 ID 或网页链接。",
     "tw.home.instructions": "操作说明",
     "tw.input.tooltip": "在这里粘贴一个 Scratch 作品的链接！",
     "tw.interpolationEnabled": "补帧",
