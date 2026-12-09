@@ -1,14 +1,14 @@
 {
-  "name": "scratch-gui",
+  "name": "bilup-gui",
   "version": "3.2.37",
-  "description": "Graphical User Interface for creating and running Scratch 3.0 projects",
-  "author": "Massachusetts Institute of Technology",
+  "description": "Bilup GUI and addons. A Scratch mod built on TurboWarp.",
+  "author": "Bilup",
   "license": "GPL-3.0",
   "packageManager": "pnpm@12.15.0",
-  "homepage": "https://github.com/LLK/scratch-gui#readme",
+  "homepage": "https://bilup.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LLK/scratch-gui.git"
+    "url": "https://github.com/Bilup/bilup-gui.git"
   },
   "main": "./dist/scratch-gui.js",
   "scripts": {
