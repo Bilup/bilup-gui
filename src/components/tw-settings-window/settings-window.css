@@ -1,0 +1,169 @@
+@import "../../css/colors.css";
+
+/* Layout of the settings window: a fixed-size window with a category sidebar
+   on the left and the selected category's content on the right. */
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    width: 880px;
+    max-width: calc(100vw - 80px);
+    height: 560px;
+    max-height: calc(100vh - 140px);
+    background: $ui-modal-background;
+    overflow: hidden;
+}
+
+.window {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 200px;
+    padding: 0.75rem;
+    background: $ui-secondary;
+    overflow-y: auto;
+}
+
+.category {
+    display: block;
+    width: 100%;
+    margin: 0 0 0.125rem;
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: $text-primary;
+    font-family: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.category:hover {
+    background: $ui-tertiary;
+}
+
+.category.active {
+    background: $looks-secondary;
+    color: $ui-white;
+}
+
+.content {
+    flex-grow: 1;
+    min-width: 0;
+    overflow-y: auto;
+    background: $ui-modal-background;
+}
+
+.pane {
+    padding: 1.5rem 2rem 2rem;
+}
+
+.pane-title {
+    margin: 0 0 1.25rem;
+    font-size: 1.125rem;
+    font-weight: bold;
+    color: $text-primary;
+}
+
+.section {
+    margin: 0 0 1.75rem;
+}
+
+.section-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: $text-primary;
+}
+
+.option-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    margin: 0 0 0.25rem;
+    padding: 0.6rem 0.75rem;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: $text-primary;
+    font-family: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.option:hover {
+    background: $ui-tertiary;
+}
+
+.option.selected {
+    border-color: $looks-secondary;
+}
+
+.option-icon {
+    flex-shrink: 0;
+    margin-right: 0.75rem;
+}
+
+.option-label {
+    flex-grow: 1;
+}
+
+.option-check {
+    margin-left: 0.75rem;
+    font-weight: bold;
+    color: $looks-secondary;
+}
+
+.accent-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.accent-option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0.5rem 0.5rem 0;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: $text-primary;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.accent-option:hover {
+    background: $ui-tertiary;
+}
+
+.accent-option.selected {
+    border-color: $looks-secondary;
+}
+
+.accent-swatch {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}

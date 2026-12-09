@@ -2,26 +2,12 @@
 @import "../../css/filters.css";
 @import "../../css/default-colors.css";
 
-.modal-content {
-    max-width: 750px;
-}
-
+/* The settings window scrolls its content pane, so this pane must not scroll
+   independently or reserve space for a header that the window now owns. */
 .body {
     background: $ui-modal-background;
     padding: 1.5rem 2.25rem;
     min-height: 150px;
-    max-height: calc(100vh - 250px);
-    overflow-y: auto;
-}
-
-/* For small screens, such as in the embed */
-@media (max-height: 600px) {
-    .modal-content {
-        margin: 50px auto;
-    }
-    .body {
-        max-height: calc(100vh - 150px);
-    }
 }
 
 .setting {

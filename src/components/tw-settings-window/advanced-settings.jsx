@@ -4,12 +4,11 @@ import React from 'react';
 import classNames from 'classnames';
 import bindAll from 'lodash.bindall';
 import Box from '../box/box.jsx';
-import Modal from '../../containers/modal.jsx';
 import FancyCheckbox from '../tw-fancy-checkbox/checkbox.jsx';
 import Input from '../forms/input.jsx';
 import BufferedInputHOC from '../forms/buffered-input-hoc.jsx';
 import DocumentationLink from '../tw-documentation-link/documentation-link.jsx';
-import styles from './settings-modal.css';
+import styles from './advanced-settings.css';
 import helpIcon from './help-icon.svg';
 import {APP_NAME} from '../../lib/brand.js';
 
@@ -18,11 +17,6 @@ import {APP_NAME} from '../../lib/brand.js';
 const BufferedInput = BufferedInputHOC(Input);
 
 const messages = defineMessages({
-    title: {
-        defaultMessage: 'Advanced Settings',
-        description: 'Title of settings modal',
-        id: 'tw.settingsModal.title'
-    },
     help: {
         defaultMessage: 'Click for help',
         description: 'Hover text of help icon in settings',
@@ -432,85 +426,76 @@ Header.propTypes = {
     children: PropTypes.node
 };
 
-const SettingsModalComponent = props => (
-    <Modal
-        className={styles.modalContent}
-        onRequestClose={props.onClose}
-        contentLabel={props.intl.formatMessage(messages.title)}
-        id="settingsModal"
-    >
-        <Box className={styles.body}>
-            <Header>
-                <FormattedMessage
-                    defaultMessage="Featured"
-                    description="Settings modal section"
-                    id="tw.settingsModal.featured"
-                />
-            </Header>
-            <CustomFPS
-                framerate={props.framerate}
-                onChange={props.onFramerateChange}
-                onCustomizeFramerate={props.onCustomizeFramerate}
+const AdvancedSettings = props => (
+    <Box className={styles.body}>
+        <Header>
+            <FormattedMessage
+                defaultMessage="Featured"
+                description="Settings modal section"
+                id="tw.settingsModal.featured"
             />
-            <Interpolation
-                value={props.interpolation}
-                onChange={props.onInterpolationChange}
+        </Header>
+        <CustomFPS
+            framerate={props.framerate}
+            onChange={props.onFramerateChange}
+            onCustomizeFramerate={props.onCustomizeFramerate}
+        />
+        <Interpolation
+            value={props.interpolation}
+            onChange={props.onInterpolationChange}
+        />
+        <HighQualityPen
+            value={props.highQualityPen}
+            onChange={props.onHighQualityPenChange}
+        />
+        <WarpTimer
+            value={props.warpTimer}
+            onChange={props.onWarpTimerChange}
+        />
+        <Header>
+            <FormattedMessage
+                defaultMessage="Remove Limits"
+                description="Settings modal section"
+                id="tw.settingsModal.removeLimits"
             />
-            <HighQualityPen
-                value={props.highQualityPen}
-                onChange={props.onHighQualityPenChange}
+        </Header>
+        <InfiniteClones
+            value={props.infiniteClones}
+            onChange={props.onInfiniteClonesChange}
+        />
+        <RemoveFencing
+            value={props.removeFencing}
+            onChange={props.onRemoveFencingChange}
+        />
+        <RemoveMiscLimits
+            value={props.removeLimits}
+            onChange={props.onRemoveLimitsChange}
+        />
+        <Header>
+            <FormattedMessage
+                defaultMessage="Danger Zone"
+                description="Settings modal section"
+                id="tw.settingsModal.dangerZone"
             />
-            <WarpTimer
-                value={props.warpTimer}
-                onChange={props.onWarpTimerChange}
+        </Header>
+        {!props.isEmbedded && (
+            <CustomStageSize
+                {...props}
             />
-            <Header>
-                <FormattedMessage
-                    defaultMessage="Remove Limits"
-                    description="Settings modal section"
-                    id="tw.settingsModal.removeLimits"
-                />
-            </Header>
-            <InfiniteClones
-                value={props.infiniteClones}
-                onChange={props.onInfiniteClonesChange}
+        )}
+        <DisableCompiler
+            value={props.disableCompiler}
+            onChange={props.onDisableCompilerChange}
+        />
+        {!props.isEmbedded && (
+            <StoreProjectOptions
+                {...props}
             />
-            <RemoveFencing
-                value={props.removeFencing}
-                onChange={props.onRemoveFencingChange}
-            />
-            <RemoveMiscLimits
-                value={props.removeLimits}
-                onChange={props.onRemoveLimitsChange}
-            />
-            <Header>
-                <FormattedMessage
-                    defaultMessage="Danger Zone"
-                    description="Settings modal section"
-                    id="tw.settingsModal.dangerZone"
-                />
-            </Header>
-            {!props.isEmbedded && (
-                <CustomStageSize
-                    {...props}
-                />
-            )}
-            <DisableCompiler
-                value={props.disableCompiler}
-                onChange={props.onDisableCompilerChange}
-            />
-            {!props.isEmbedded && (
-                <StoreProjectOptions
-                    {...props}
-                />
-            )}
-        </Box>
-    </Modal>
+        )}
+    </Box>
 );
 
-SettingsModalComponent.propTypes = {
-    intl: intlShape,
-    onClose: PropTypes.func,
+AdvancedSettings.propTypes = {
     isEmbedded: PropTypes.bool,
     framerate: PropTypes.number,
     onFramerateChange: PropTypes.func,
@@ -531,4 +516,4 @@ SettingsModalComponent.propTypes = {
     onDisableCompilerChange: PropTypes.func
 };
 
-export default injectIntl(SettingsModalComponent);
+export default AdvancedSettings;

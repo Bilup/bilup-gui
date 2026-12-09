@@ -4,7 +4,10 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
 import {closeSettingsModal} from '../reducers/modals';
-import SettingsModalComponent from '../components/tw-settings-modal/settings-modal.jsx';
+import {selectLocale} from '../reducers/locales';
+import {setTheme} from '../reducers/theme';
+import {persistTheme} from '../lib/themes/themePersistance';
+import SettingsWindow from '../components/tw-settings-window/settings-window.jsx';
 import {defaultStageSize} from '../reducers/custom-stage-size';
 
 const messages = defineMessages({
@@ -94,7 +97,7 @@ class UsernameModal extends React.Component {
             ...props
         } = this.props;
         return (
-            <SettingsModalComponent
+            <SettingsWindow
                 onClose={this.props.onClose}
                 onFramerateChange={this.handleFramerateChange}
                 onCustomizeFramerate={this.handleCustomizeFramerate}
@@ -151,6 +154,8 @@ UsernameModal.propTypes = {
 
 const mapStateToProps = state => ({
     vm: state.scratchGui.vm,
+    theme: state.scratchGui.theme.theme,
+    currentLocale: state.locales.locale,
     isEmbedded: state.scratchGui.mode.isEmbedded,
     framerate: state.scratchGui.tw.framerate,
     highQualityPen: state.scratchGui.tw.highQualityPen,
@@ -164,7 +169,12 @@ const mapStateToProps = state => ({
 });
 
 const mapDispatchToProps = dispatch => ({
-    onClose: () => dispatch(closeSettingsModal())
+    onClose: () => dispatch(closeSettingsModal()),
+    onChangeLanguage: locale => dispatch(selectLocale(locale)),
+    onChangeTheme: theme => {
+        dispatch(setTheme(theme));
+        persistTheme(theme);
+    }
 });
 
 export default injectIntl(connect(
