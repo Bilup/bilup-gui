@@ -89,7 +89,7 @@ const openDB = () => new Promise((resolve, reject) => {
  * Run a transaction on the backpack store.
  * @param {IDBTransactionMode} mode readonly or readwrite
  * @param {string} errorDescription For error messages
- * @param {(store: IDBObjectStore, withErrorHandling: () => void): void} callback What to run
+ * @param {Function} callback Receives the object store and a `withErrorHandling` wrapper
  * @returns {Promise<void>} Resolves when the transaction commits.
  */
 const runTransaction = async (mode, errorDescription, callback) => {

@@ -70,16 +70,11 @@ class SoundLibrary extends React.PureComponent {
         };
     }
     componentDidMount () {
-        const soundLibrary = getSoundLibrary();
-        if (soundLibrary.then) {
-            soundLibrary.then(data => this.setState({
-                data: getSoundLibraryThumbnailData(data, this.props.isRtl)
-            }));
-        } else {
-            this.setState({
-                data: getSoundLibraryThumbnailData(soundLibrary, this.props.isRtl)
-            });
-        }
+        // getSoundLibrary() may return the library directly or a promise; normalizing it
+        // keeps setState out of the synchronous componentDidMount path.
+        Promise.resolve(getSoundLibrary()).then(data => this.setState({
+            data: getSoundLibraryThumbnailData(data, this.props.isRtl)
+        }));
 
         this.audioEngine = new AudioEngine(new SharedAudioContext());
         this.playingSoundPromise = null;

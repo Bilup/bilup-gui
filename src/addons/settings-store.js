@@ -116,6 +116,7 @@ class SettingsStore extends EventTargetShim {
 
     /**
      * @private
+     * @returns {object} A store with an empty settings bucket for every addon.
      */
     createEmptyStore () {
         const result = {};
@@ -174,6 +175,8 @@ class SettingsStore extends EventTargetShim {
 
     /**
      * @private
+     * @param {string} addonId The addon id.
+     * @returns {object} The raw storage object for that addon.
      */
     getAddonStorage (addonId) {
         if (this.store[addonId]) {
@@ -184,6 +187,8 @@ class SettingsStore extends EventTargetShim {
 
     /**
      * @private
+     * @param {string} addonId The addon id.
+     * @returns {object} The addon's manifest.
      */
     getAddonManifest (addonId) {
         if (addons[addonId]) {
@@ -194,6 +199,9 @@ class SettingsStore extends EventTargetShim {
 
     /**
      * @private
+     * @param {object} manifest The addon manifest.
+     * @param {string} settingId The setting id.
+     * @returns {?object} The setting object, or null when the addon has no settings.
      */
     getAddonSettingObject (manifest, settingId) {
         if (!manifest.settings) {
@@ -234,6 +242,8 @@ class SettingsStore extends EventTargetShim {
 
     /**
      * @private
+     * @param {string} addonId The addon id.
+     * @returns {object} Map of setting id to its default value.
      */
     getDefaultSettings (addonId) {
         const manifest = this.getAddonManifest(addonId);
