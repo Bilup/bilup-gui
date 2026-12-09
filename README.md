@@ -6,6 +6,23 @@ See https://docs.turbowarp.org/development/getting-started to setup the complete
 
 If you just want to play with the GUI then it's the same process as upstream scratch-gui.
 
+## Development
+
+This repository is managed with [pnpm](https://pnpm.io/) (see `packageManager` in package.json).
+
+```sh
+pnpm install    # also runs the prepare script, which downloads the microbit hex
+pnpm start      # webpack-dev-server on http://localhost:8601
+pnpm run build  # production-ish build into build/
+pnpm run test:unit
+```
+
+Notes:
+
+- `pnpm install` fetches several `github:` dependencies, so both pnpm and git need working proxy settings if you are behind one.
+- `pnpm-workspace.yaml` holds the pnpm-only settings (`blockExoticSubdeps`, `allowBuilds`, `nodeLinker: hoisted`, `overrides`). `nodeLinker: hoisted` is required because `webpack.config.js` sets `resolve.symlinks: false`.
+- `npm run build` / `npm ci` are no longer used; CI runs pnpm.
+
 ## License
 
 TurboWarp's modifications to Scratch are licensed under the GNU General Public License v3.0. See LICENSE or https://www.gnu.org/licenses/ for details.

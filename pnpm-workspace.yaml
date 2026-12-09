@@ -1,0 +1,22 @@
+# pnpm 专属配置（pnpm 10 起从 .npmrc 迁移到这里）
+
+# scratch-vm -> scratch-parser 是 git 依赖；pnpm 默认禁止子依赖里出现 git/tarball
+blockExoticSubdeps: false
+
+# pnpm 11 起 onlyBuiltDependencies 被 allowBuilds 取代，未审批的构建脚本会直接让 install 失败。
+# core-js 的 postinstall 只是打印赞助信息，这里显式拒绝，不执行。
+allowBuilds:
+  core-js: false
+
+# 本项目的 webpack 4 配置里写了 resolve.symlinks: false，只认 npm 那种扁平 node_modules。
+# pnpm 默认的符号链接布局会让 webpack 从 node_modules/prop-types 里找不到同级依赖
+# （报 Can't resolve 'react-is'），所以改用 npm 兼容的 hoisted 布局。
+# 代价：放弃 pnpm 的严格依赖隔离。若将来想用默认隔离布局，需要先改 webpack.config.js 的 resolve.symlinks。
+nodeLinker: hoisted
+
+# 从 npm 的 package.json "overrides" 迁移过来：沿用上游对 webpack 4 的 terser 覆盖
+overrides:
+  'webpack@4.47.0>terser-webpack-plugin': '^4.2.3'
+  # eslint-plugin-import 2.29.1 配 eslint-module-utils 2.14.0 会崩（import/namespace
+  # 里调 sourceCode.getScope() 不传 node），锁回 2.29.1 时代的 2.8.1
+  'eslint-module-utils': '2.8.1'
