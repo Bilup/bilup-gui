@@ -3,10 +3,16 @@ import {addLocaleData} from 'react-intl';
 import {localeData, isRtl} from '@turbowarp/scratch-l10n';
 import editorMessages from '@turbowarp/scratch-l10n/locales/editor-msgs';
 import addAdditionalTranslations from '../lib/tw-translations/index.js';
+import SUPPORTED_LOCALES from '../lib/supported-locales.js';
 
 import {LANGUAGE_KEY} from '../lib/detect-locale.js';
 
-addAdditionalTranslations(editorMessages);
+// Bilup ships English and Simplified Chinese only, so drop the other message bundles.
+const messagesByLocale = {};
+for (const supportedLocale of SUPPORTED_LOCALES) {
+    messagesByLocale[supportedLocale] = editorMessages[supportedLocale];
+}
+addAdditionalTranslations(messagesByLocale);
 addLocaleData(localeData);
 
 const UPDATE_LOCALES = 'scratch-gui/locales/UPDATE_LOCALES';
@@ -15,8 +21,8 @@ const SELECT_LOCALE = 'scratch-gui/locales/SELECT_LOCALE';
 const initialState = {
     isRtl: false,
     locale: 'en',
-    messagesByLocale: editorMessages,
-    messages: editorMessages.en
+    messagesByLocale,
+    messages: messagesByLocale.en
 };
 
 const reducer = function (state, action) {

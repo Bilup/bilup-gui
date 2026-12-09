@@ -22,6 +22,7 @@ Notes:
 - `pnpm install` fetches several `github:` dependencies, so both pnpm and git need working proxy settings if you are behind one.
 - `pnpm-workspace.yaml` holds the pnpm-only settings (`blockExoticSubdeps`, `allowBuilds`, `nodeLinker: hoisted`, `overrides`). `nodeLinker: hoisted` is required because `webpack.config.js` sets `resolve.symlinks: false`.
 - `npm run build` / `npm ci` are no longer used; CI runs pnpm.
+- Only English and Simplified Chinese are shipped; see `src/lib/supported-locales.js`.
 
 ## License
 
