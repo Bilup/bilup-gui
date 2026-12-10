@@ -4,11 +4,13 @@ import React from 'react';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 
 import Modal from '../../containers/modal.jsx';
+import {FEEDBACK_URL} from '../../lib/brand.js';
 import {Theme} from '../../lib/themes/index.js';
 
 import AdvancedSettings from './advanced-settings.jsx';
 import ThemeSettings from './theme-settings.jsx';
 import LanguageSettings from './language-settings.jsx';
+import DesktopSettings from './desktop-settings.jsx';
 
 import styles from './settings-window.css';
 
@@ -16,12 +18,12 @@ const messages = defineMessages({
     title: {
         defaultMessage: 'Settings',
         description: 'Title of the settings window',
-        id: 'gui.menuBar.settings'
+        id: 'tw.settingsModal.title'
     },
     language: {
         defaultMessage: 'Language',
         description: 'Settings window category for language options',
-        id: 'gui.menuBar.language'
+        id: 'tw.settingsModal.language'
     },
     theme: {
         defaultMessage: 'Theme',
@@ -32,6 +34,16 @@ const messages = defineMessages({
         defaultMessage: 'Advanced',
         description: 'Settings window category for advanced options',
         id: 'tw.menuBar.advanced'
+    },
+    desktop: {
+        defaultMessage: 'Desktop Settings',
+        description: 'Settings window category for the desktop app settings',
+        id: 'tw.menuBar.desktopSettings'
+    },
+    feedback: {
+        defaultMessage: 'Feedback & Bugs',
+        description: 'Link in the settings window that opens the feedback page',
+        id: 'tw.feedback'
     }
 });
 
@@ -56,6 +68,10 @@ class SettingsWindow extends React.Component {
     }
     render () {
         const {category} = this.state;
+        let visibleCategories = categories;
+        if (this.props.onClickDesktopSettings) {
+            visibleCategories = visibleCategories.concat({id: 'desktop', message: messages.desktop});
+        }
         return (
             <Modal
                 className={styles.modalContent}
@@ -65,7 +81,7 @@ class SettingsWindow extends React.Component {
             >
                 <div className={styles.window}>
                     <nav className={styles.sidebar}>
-                        {categories.map(item => (
+                        {visibleCategories.map(item => (
                             <button
                                 key={item.id}
                                 className={classNames(styles.category, {
@@ -77,6 +93,14 @@ class SettingsWindow extends React.Component {
                                 <FormattedMessage {...item.message} />
                             </button>
                         ))}
+                        <a
+                            className={styles.feedback}
+                            href={FEEDBACK_URL}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                        >
+                            <FormattedMessage {...messages.feedback} />
+                        </a>
                     </nav>
                     <div className={styles.content}>
                         {category === 'language' && (
@@ -94,6 +118,11 @@ class SettingsWindow extends React.Component {
                         {category === 'advanced' && (
                             <AdvancedSettings {...this.props} />
                         )}
+                        {category === 'desktop' && (
+                            <DesktopSettings
+                                onOpenDesktopSettings={this.props.onClickDesktopSettings}
+                            />
+                        )}
                     </div>
                 </div>
             </Modal>
@@ -108,6 +137,7 @@ SettingsWindow.propTypes = {
     currentLocale: PropTypes.string,
     onChangeLanguage: PropTypes.func,
     onChangeTheme: PropTypes.func,
+    onClickDesktopSettings: PropTypes.func,
     theme: PropTypes.instanceOf(Theme)
 };
 

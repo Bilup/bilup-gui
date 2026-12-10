@@ -1,0 +1,126 @@
+﻿@import "../../css/colors.css";
+@import "../../css/z-index.css";
+
+.trigger {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+
+    position: relative;
+    /* Same height as one option in the menu, so the icon gets the same
+       vertical breathing room whether the dropdown is open or closed. */
+    min-height: 2rem;
+    box-sizing: border-box;
+    min-width: 9rem;
+    max-width: 100%;
+    padding: 0 1.75rem 0 0.75rem;
+
+    font-family: inherit;
+    font-size: 0.8125rem;
+    text-align: left;
+    color: $text-primary;
+    background-color: $input-background;
+
+    border: 1px solid $ui-black-transparent;
+    border-radius: 4px;
+
+    outline: none;
+    cursor: pointer;
+    box-shadow: none;
+    transition: border-color 0.15s ease-out;
+}
+
+.trigger:hover {
+    border-color: $looks-secondary;
+}
+
+.trigger:focus {
+    border-color: $looks-secondary;
+    box-shadow: 0 0 0 0.25rem $looks-transparent;
+}
+
+.trigger-icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 0.5rem;
+}
+
+.trigger-label {
+    flex-grow: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Caret drawn with borders so it follows the theme's text color. */
+.caret {
+    position: absolute;
+    right: 0.75rem;
+    width: 0;
+    height: 0;
+    border-right: 0.25rem solid transparent;
+    border-left: 0.25rem solid transparent;
+    border-top: 0.3rem solid $text-primary;
+    pointer-events: none;
+}
+
+.menu {
+    position: fixed;
+    z-index: $z-index-context-menu;
+
+    margin: 0;
+    padding: 0.25rem;
+    box-sizing: border-box;
+    max-height: 16rem;
+    overflow-y: auto;
+    visibility: hidden;
+
+    background-color: $ui-modal-background;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px $shadow;
+
+    outline: none;
+}
+
+.option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+
+    box-sizing: border-box;
+    /* Matches the trigger height so open and closed states line up. */
+    min-height: 2rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+
+    font-size: 0.8125rem;
+    color: $text-primary;
+
+    cursor: pointer;
+    user-select: none;
+}
+
+.option.active {
+    background-color: $ui-tertiary;
+}
+
+.option.selected {
+    font-weight: bold;
+}
+
+.option-icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 0.5rem;
+}
+
+.option-label {
+    flex-grow: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+

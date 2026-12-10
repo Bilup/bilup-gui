@@ -1,11 +1,11 @@
-import classNames from 'classnames';
+﻿import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import bindAll from 'lodash.bindall';
 
 import DocumentationLink from '../tw-documentation-link/documentation-link.jsx';
-import FancyCheckbox from '../tw-fancy-checkbox/checkbox.jsx';
+import ListBox from '../forms/listbox.jsx';
 import helpIcon from './help-icon.svg';
 
 import styles from './settings.css';
@@ -67,16 +67,18 @@ class UnwrappedSetting extends React.Component {
             >
                 <div className={styles.label}>
                     {this.props.primary}
-                    <button
-                        className={styles.helpIcon}
-                        onClick={this.handleClickHelp}
-                        title={this.props.intl.formatMessage(messages.help)}
-                    >
-                        <img
-                            src={helpIcon}
-                            draggable={false}
-                        />
-                    </button>
+                    {this.props.help ? (
+                        <button
+                            className={styles.helpIcon}
+                            onClick={this.handleClickHelp}
+                            title={this.props.intl.formatMessage(messages.help)}
+                        >
+                            <img
+                                src={helpIcon}
+                                draggable={false}
+                            />
+                        </button>
+                    ) : null}
                 </div>
                 {this.state.helpVisible && (
                     <div className={styles.detail}>
@@ -100,35 +102,28 @@ UnwrappedSetting.propTypes = {
 
 const Setting = injectIntl(UnwrappedSetting);
 
-// A setting row with a checkbox, used for every boolean/mutually exclusive
-// choice in the settings window.
-const ToggleSetting = ({checked, label, icon, help, onChange}) => (
+// A setting row where one option out of several is selected, shown as a
+// dropdown on the right of the row.
+const SelectSetting = ({label, value, options, onChange}) => (
     <Setting
-        active={checked}
-        help={help}
         primary={
-            <label className={styles.label}>
-                <FancyCheckbox
-                    className={styles.checkbox}
-                    checked={checked}
+            <React.Fragment>
+                <span className={styles.labelText}>{label}</span>
+                <ListBox
+                    className={styles.settingSelect}
+                    options={options}
+                    value={value}
                     onChange={onChange}
                 />
-                {icon ? (
-                    <span className={styles.settingIcon}>
-                        {icon}
-                    </span>
-                ) : null}
-                {label}
-            </label>
+            </React.Fragment>
         }
     />
 );
 
-ToggleSetting.propTypes = {
-    checked: PropTypes.bool,
-    icon: PropTypes.node,
+SelectSetting.propTypes = {
     label: PropTypes.node,
-    help: PropTypes.node,
+    value: PropTypes.string,
+    options: PropTypes.array,
     onChange: PropTypes.func
 };
 
@@ -145,5 +140,5 @@ SettingHeader.propTypes = {
     children: PropTypes.node
 };
 
-export {Setting, ToggleSetting, SettingHeader, LearnMore};
+export {Setting, SelectSetting, SettingHeader, LearnMore};
 export default Setting;

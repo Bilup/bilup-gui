@@ -26,10 +26,39 @@
 }
 
 .label {
-    height: 32px;
+    /* Minimum, not fixed: rows whose control is taller than a checkbox (the
+       dropdowns) grow instead of overflowing. */
+    min-height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
+}
+
+/* The text part of a row that ends with a control on the right. */
+.label-text {
+    flex-grow: 1;
+    padding-right: 1rem;
+}
+
+.setting-select {
+    flex-shrink: 0;
+}
+
+/* Icon that inherits the text color, for the light/dark appearance options. */
+.appearance-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+
+    background-color: currentColor;
+
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
 }
 
 .setting table {
@@ -47,15 +76,13 @@
     margin-right: 0.5rem;
 }
 
-/* Optional icon or color swatch shown before the label of a setting row. */
-.setting-icon {
-    display: flex;
-    align-items: center;
-    margin-right: 0.5rem;
-}
-
-.setting-icon img {
+/* Colour preview shown for the accent color options. */
+.accent-swatch {
     display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
 .help-icon {
@@ -126,3 +153,4 @@
     background: rgb(233, 233, 53);
     color: $text-primary-default;
 }
+

@@ -8,6 +8,7 @@ import {
     ACCENT_PURPLE,
     ACCENT_RAINBOW,
     ACCENT_RED,
+    ACCENT_TEAL,
     BLOCKS_DARK,
     BLOCKS_HIGH_CONTRAST,
     BLOCKS_THREE,
@@ -16,7 +17,8 @@ import {
     Theme
 } from '../../lib/themes/index.js';
 
-import {ToggleSetting, SettingHeader} from './setting.jsx';
+import Box from '../box/box.jsx';
+import {SelectSetting} from './setting.jsx';
 
 import darkModeIcon from '../menu-bar/tw-moon.svg';
 import lightModeIcon from '../menu-bar/tw-sun.svg';
@@ -25,12 +27,12 @@ import blocksHighContrastIcon from '../menu-bar/tw-blocks-high-contrast.svg';
 import blocksDarkIcon from '../menu-bar/tw-blocks-dark.svg';
 import accentRainbowIcon from '../menu-bar/tw-accent-rainbow.svg';
 
-import styles from './settings-window.css';
+import styles from './settings.css';
 
 const messages = defineMessages({
     appearance: {
         defaultMessage: 'Appearance',
-        description: 'Settings window section for light or dark mode',
+        description: 'Label of the light/dark appearance dropdown',
         id: 'tw.settingsWindow.appearance'
     },
     light: {
@@ -61,6 +63,11 @@ const accentMessages = defineMessages({
         description: 'Name of the blue accent color scheme',
         id: 'tw.accent.blue'
     },
+    [ACCENT_TEAL]: {
+        defaultMessage: 'Teal',
+        description: 'Name of the teal accent color scheme',
+        id: 'tw.accent.teal'
+    },
     [ACCENT_RAINBOW]: {
         defaultMessage: 'Rainbow',
         description: 'Name of the rainbow accent color scheme',
@@ -86,26 +93,25 @@ const blockColorMessages = defineMessages({
     }
 });
 
-const blockColorIcons = {
-    [BLOCKS_THREE]: blocksLightIcon,
-    [BLOCKS_HIGH_CONTRAST]: blocksHighContrastIcon,
-    [BLOCKS_DARK]: blocksDarkIcon
-};
-
-const appearanceOptions = [
-    {id: GUI_LIGHT, icon: lightModeIcon, message: messages.light},
-    {id: GUI_DARK, icon: darkModeIcon, message: messages.dark}
-];
-
-const accentOptions = [ACCENT_RED, ACCENT_PURPLE, ACCENT_BLUE, ACCENT_RAINBOW];
-const blockColorOptions = [BLOCKS_THREE, BLOCKS_HIGH_CONTRAST, BLOCKS_DARK];
-
 const iconImage = (src, size) => (
     <img
         src={src}
         draggable={false}
         width={size}
         height={size}
+        alt=""
+    />
+);
+
+// Masked with the icon shape so it takes the color of the surrounding text,
+// which keeps it visible in both light and dark appearances.
+const appearanceIcon = src => (
+    <span
+        className={styles.appearanceIcon}
+        style={{
+            WebkitMaskImage: `url(${src})`,
+            maskImage: `url(${src})`
+        }}
     />
 );
 
@@ -129,74 +135,69 @@ const accentIcon = id => (
     )
 );
 
+const blockColorIcons = {
+    [BLOCKS_THREE]: blocksLightIcon,
+    [BLOCKS_HIGH_CONTRAST]: blocksHighContrastIcon,
+    [BLOCKS_DARK]: blocksDarkIcon
+};
+
+const appearanceOptions = [
+    {value: GUI_LIGHT, label: <FormattedMessage {...messages.light} />, icon: appearanceIcon(lightModeIcon)},
+    {value: GUI_DARK, label: <FormattedMessage {...messages.dark} />, icon: appearanceIcon(darkModeIcon)}
+];
+
+const accentOptions = [ACCENT_RED, ACCENT_PURPLE, ACCENT_BLUE, ACCENT_TEAL, ACCENT_RAINBOW].map(id => ({
+    value: id,
+    label: <FormattedMessage {...accentMessages[id]} />,
+    icon: accentIcon(id)
+}));
+
+const blockColorOptions = [BLOCKS_THREE, BLOCKS_HIGH_CONTRAST, BLOCKS_DARK].map(id => ({
+    value: id,
+    label: <FormattedMessage {...blockColorMessages[id]} />,
+    icon: iconImage(blockColorIcons[id], 16)
+}));
+
 const ThemeSettings = ({onChangeTheme, theme}) => {
     const setGui = gui => onChangeTheme(theme.set('gui', gui));
     const setAccent = accent => onChangeTheme(theme.set('accent', accent));
     const setBlocks = blocks => onChangeTheme(theme.set('blocks', blocks));
     return (
-        <div className={styles.pane}>
-            <div className={styles.section}>
-                <SettingHeader>
-                    <FormattedMessage {...messages.appearance} />
-                </SettingHeader>
-                <div className={styles.optionList}>
-                    {appearanceOptions.map(option => (
-                        <ToggleSetting
-                            key={option.id}
-                            checked={theme.gui === option.id}
-                            icon={iconImage(option.icon, 24)}
-                            label={<FormattedMessage {...option.message} />}
-                            // eslint-disable-next-line react/jsx-no-bind
-                            onChange={() => setGui(option.id)}
-                        />
-                    ))}
-                </div>
-            </div>
-
-            <div className={styles.section}>
-                <SettingHeader>
+        <Box className={styles.body}>
+            <SelectSetting
+                label={<FormattedMessage {...messages.appearance} />}
+                options={appearanceOptions}
+                value={theme.gui}
+                // eslint-disable-next-line react/jsx-no-bind
+                onChange={setGui}
+            />
+            <SelectSetting
+                label={
                     <FormattedMessage
                         defaultMessage="Accent"
                         description="Label for the accent color settings"
                         id="tw.menuBar.accent"
                     />
-                </SettingHeader>
-                <div className={styles.optionList}>
-                    {accentOptions.map(id => (
-                        <ToggleSetting
-                            key={id}
-                            checked={theme.accent === id}
-                            icon={accentIcon(id)}
-                            label={<FormattedMessage {...accentMessages[id]} />}
-                            // eslint-disable-next-line react/jsx-no-bind
-                            onChange={() => setAccent(id)}
-                        />
-                    ))}
-                </div>
-            </div>
-
-            <div className={styles.section}>
-                <SettingHeader>
+                }
+                options={accentOptions}
+                value={theme.accent}
+                // eslint-disable-next-line react/jsx-no-bind
+                onChange={setAccent}
+            />
+            <SelectSetting
+                label={
                     <FormattedMessage
                         defaultMessage="Block Colors"
                         description="Label for the block color settings"
                         id="tw.menuBar.blockColors"
                     />
-                </SettingHeader>
-                <div className={styles.optionList}>
-                    {blockColorOptions.map(id => (
-                        <ToggleSetting
-                            key={id}
-                            checked={theme.blocks === id}
-                            icon={iconImage(blockColorIcons[id], 24)}
-                            label={<FormattedMessage {...blockColorMessages[id]} />}
-                            // eslint-disable-next-line react/jsx-no-bind
-                            onChange={() => setBlocks(id)}
-                        />
-                    ))}
-                </div>
-            </div>
-        </div>
+                }
+                options={blockColorOptions}
+                value={theme.blocks}
+                // eslint-disable-next-line react/jsx-no-bind
+                onChange={setBlocks}
+            />
+        </Box>
     );
 };
 
