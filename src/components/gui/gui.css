@@ -59,8 +59,10 @@
 .tab-list {
     height: $stage-menu-height;
     width: 250px; /* Match width of the toolbox */
+    box-sizing: border-box;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    padding: 0 0.5rem;
     flex-shrink: 0;
 
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -74,77 +76,87 @@
     color: $text-primary;
 }
 
+/* Segmented buttons instead of tabs attached to the panel. */
 .tab {
-    flex-grow: 1;
-    height: 80%;
-    margin-bottom: 0;
+    position: relative;
+    flex: 1 1 0;
+    height: 2rem;
+    box-sizing: border-box;
+    margin: 0;
 
-    border-radius: 1rem 1rem 0 0;
+    border-radius: 0;
     border: 1px solid $ui-black-transparent;
 
-    padding: 0.125rem 1.25rem 0;
+    padding: 0 0.5rem;
     font-size: 0.75rem;
 
-    background-color: $ui-tertiary;
+    background: none;
     color: $text-primary-transparent;
 
     display: flex;
     justify-content: center;
     align-items: center;
+    gap: 0.25rem;
 
+    outline: none;
+    cursor: pointer;
     user-select: none;
     white-space: nowrap;
 }
 
-[dir="ltr"] .tab {
-    margin-left: -0.5rem;
+.tab:not(:last-of-type) {
+    border-right: none;
 }
 
-[dir="rtl"] .tab {
-    margin-right: -0.5rem;
+[dir="rtl"] .tab:not(:last-of-type) {
+    border-left: none;
+    border-right: 1px solid $ui-black-transparent;
 }
 
-[dir="ltr"] .tab:nth-of-type(1) {
-    margin-left: 0;
+/* Round the outer corners of the group, like the toggle buttons. */
+.tab:first-of-type,
+[dir="rtl"] .tab:last-of-type {
+    border-radius: $form-radius 0 0 $form-radius;
 }
 
-[dir="rtl"] .tab:nth-of-type(1) {
-    margin-right: 0;
+.tab:last-of-type,
+[dir="rtl"] .tab:first-of-type {
+    border-radius: 0 $form-radius $form-radius 0;
 }
 
-/* Use z-indices to force left-on-top for tabs */
-.tab:nth-of-type(1) {
-    z-index: 3;
-}
-.tab:nth-of-type(2) {
-    z-index: 2;
-}
-.tab:nth-of-type(3) {
-    z-index: 1;
+/* Same focus ring as the toggle buttons. */
+.tab:focus::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    bottom: -1px;
+    left: -1px;
+    border: 1px solid $looks-secondary;
 }
 
-.tab:hover {
-  background-color: $ui-primary;
+.tab:first-of-type:focus::before,
+[dir="rtl"] .tab:last-of-type:focus::before {
+    border-radius: $form-radius 0 0 $form-radius;
+}
+
+.tab:last-of-type:focus::before,
+[dir="rtl"] .tab:first-of-type:focus::before {
+    border-radius: 0 $form-radius $form-radius 0;
+}
+
+.tab:active {
+    background-color: $looks-transparent;
 }
 
 .tab.is-selected {
-    height: 90%;
     color: $looks-secondary;
-    background-color: $ui-white;
-    z-index: 4; /* Make sure selected is always above */
+    background-color: $looks-light-transparent;
 }
 
 .tab img {
     width: 1.375rem;
     filter: grayscale(100%);
-}
-
-[dir="ltr"] .tab img {
-    margin-right: 0.125rem;
-}
-
-[dir="rtl"] .tab img {
-    margin-left: 0.125rem;
 }
 
 /* mirror blocks and sound tab icons */
@@ -163,12 +175,6 @@
 /* Tab style overrides from react-tabs */
 .tab.is-selected:after {
     display: none;
-}
-
-.tab.is-selected:focus {
-    outline: none;
-    box-shadow: none;
-    border-color: $ui-black-transparent;
 }
 
 .tab.is-selected:focus:after {
