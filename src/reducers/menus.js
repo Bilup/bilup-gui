@@ -5,12 +5,8 @@ const MENU_ABOUT = 'aboutMenu';
 const MENU_ACCOUNT = 'accountMenu';
 const MENU_EDIT = 'editMenu';
 const MENU_FILE = 'fileMenu';
-const MENU_LANGUAGE = 'languageMenu';
 const MENU_LOGIN = 'loginMenu';
 const MENU_MODE = 'modeMenu';
-const MENU_SETTINGS = 'settingsMenu';
-const MENU_ACCENT = 'accentMenu';
-const MENU_BLOCKS_THEME = 'blocksThemeMenu';
 const MENU_ERRORS = 'errorsMenu';
 
 class Menu {
@@ -51,16 +47,9 @@ class Menu {
 // Structure of nested menus, used for collapsing submenus logic.
 const rootMenu = new Menu('root')
     .addChild(new Menu(MENU_ERRORS))
-    .addChild(
-        new Menu(MENU_SETTINGS)
-            .addChild(new Menu(MENU_LANGUAGE))
-            .addChild(new Menu(MENU_ACCENT))
-            .addChild(new Menu(MENU_BLOCKS_THEME))
-    )
     .addChild(new Menu(MENU_FILE))
     .addChild(new Menu(MENU_EDIT))
     .addChild(new Menu(MENU_MODE))
-    .addChild(new Menu(MENU_SETTINGS))
     .addChild(new Menu(MENU_LOGIN))
     .addChild(new Menu(MENU_ACCOUNT))
     .addChild(new Menu(MENU_ABOUT));
@@ -70,12 +59,8 @@ const initialState = {
     [MENU_ACCOUNT]: false,
     [MENU_EDIT]: false,
     [MENU_FILE]: false,
-    [MENU_LANGUAGE]: false,
     [MENU_LOGIN]: false,
     [MENU_MODE]: false,
-    [MENU_SETTINGS]: false,
-    [MENU_ACCENT]: false,
-    [MENU_BLOCKS_THEME]: false,
     [MENU_ERRORS]: false
 };
 
@@ -132,10 +117,6 @@ const openFileMenu = () => openMenu(MENU_FILE);
 const closeFileMenu = () => closeMenu(MENU_FILE);
 const fileMenuOpen = state => state.scratchGui.menus[MENU_FILE];
 
-const openLanguageMenu = () => openMenu(MENU_LANGUAGE);
-const closeLanguageMenu = () => closeMenu(MENU_LANGUAGE);
-const languageMenuOpen = state => state.scratchGui.menus[MENU_LANGUAGE];
-
 const openLoginMenu = () => openMenu(MENU_LOGIN);
 const closeLoginMenu = () => closeMenu(MENU_LOGIN);
 const loginMenuOpen = state => state.scratchGui.menus[MENU_LOGIN];
@@ -143,18 +124,6 @@ const loginMenuOpen = state => state.scratchGui.menus[MENU_LOGIN];
 const openModeMenu = () => openMenu(MENU_MODE);
 const closeModeMenu = () => closeMenu(MENU_MODE);
 const modeMenuOpen = state => state.scratchGui.menus[MENU_MODE];
-
-const openSettingsMenu = () => openMenu(MENU_SETTINGS);
-const closeSettingsMenu = () => closeMenu(MENU_SETTINGS);
-const settingsMenuOpen = state => state.scratchGui.menus[MENU_SETTINGS];
-
-const openAccentMenu = () => openMenu(MENU_ACCENT);
-const closeAccentMenu = () => closeMenu(MENU_ACCENT);
-const accentMenuOpen = state => state.scratchGui.menus[MENU_ACCENT];
-
-const openBlocksThemeMenu = () => openMenu(MENU_BLOCKS_THEME);
-const closeBlocksThemeMenu = () => closeMenu(MENU_BLOCKS_THEME);
-const blocksThemeMenuOpen = state => state.scratchGui.menus[MENU_BLOCKS_THEME];
 
 const openErrorsMenu = () => openMenu(MENU_ERRORS);
 const closeErrorsMenu = () => closeMenu(MENU_ERRORS);
@@ -175,24 +144,12 @@ export {
     openFileMenu,
     closeFileMenu,
     fileMenuOpen,
-    openLanguageMenu,
-    closeLanguageMenu,
-    languageMenuOpen,
     openLoginMenu,
     closeLoginMenu,
     loginMenuOpen,
     openModeMenu,
     closeModeMenu,
     modeMenuOpen,
-    openSettingsMenu,
-    closeSettingsMenu,
-    settingsMenuOpen,
-    openAccentMenu,
-    closeAccentMenu,
-    accentMenuOpen,
-    openBlocksThemeMenu,
-    closeBlocksThemeMenu,
-    blocksThemeMenuOpen,
     openErrorsMenu,
     closeErrorsMenu,
     errorsMenuOpen

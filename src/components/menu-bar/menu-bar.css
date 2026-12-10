@@ -8,6 +8,10 @@
     justify-content: space-between;
     flex-wrap: nowrap;
     gap: 0.5rem;
+    position: relative;
+    /* Keeps the dropdowns above the stage even when the menu bar is not
+       wrapped in the editor's .menu-bar-position (e.g. the project page). */
+    z-index: $z-index-menu-bar;
 
     /*
         For most things, we shouldn't explicitly set height, and let the
@@ -33,25 +37,52 @@
     color: $menu-bar-foreground;
 }
 
-.main-menu {
+.logo-group {
     display: flex;
     flex-direction: row;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
     align-items: center;
-    flex-grow: 1;
-    gap: 0.5rem;
-}
-.inactive {
-    opacity: 0;
-}
-.scratch-logo {
-    height:  1.6rem;
-    vertical-align: middle;
+    flex-shrink: 0;
+    padding: 0 0.75rem;
 }
 
-.scratch-logo.clickable {
+.logo-group.clickable {
     cursor: pointer;
+}
+
+.logo {
+    display: block;
+    height: 1.75rem;
+    width: auto;
+}
+
+.center-group {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    height: 100%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.right-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+    margin-left: auto;
+}
+
+.title-group {
+    width: 12rem;
+}
+
+.inactive {
+    opacity: 0;
 }
 
 .menu-bar-item {
@@ -72,11 +103,6 @@
 .menu-bar-item.active,
 .menu-bar-item.hoverable:hover {
     background-color: $ui-black-transparent;
-}
-
-.menu-bar-item.growable {
-    max-width: $menu-bar-item-max-width;
-    flex: 1;
 }
 
 .title-field-growable {
@@ -100,19 +126,9 @@
     z-index: $z-index-menu-bar;
 }
 
-.feedback-link {
-    color: $menu-bar-background;
-    text-decoration: none;
-}
-
-.feedback-button {
-    background-color: white;
-    color: inherit;
-    height: 34px;
-}
-
-.divider {
-    height: 34px;
+/* Separates the first item from the following one when it has no MenuSection. */
+.menu-item-divider {
+    border-bottom: 1px solid $ui-black-transparent;
 }
 
 .author-info {
@@ -140,6 +156,7 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    height: 100%;
 }
 
 .account-info-group .menu-bar-item {

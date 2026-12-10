@@ -14,7 +14,7 @@ $z-index-stage-question: 49; /* "ask" block text input goes above monitors */
 
 $z-index-card: 480;
 $z-index-alerts: 490;
-$z-index-menu-bar: 491; /* menu-bar should go over monitors, alerts and tutorials */
+$z-index-menu-bar: 505; /* menu-bar goes over the stage and its header, but stays under modals (510) */
 $z-index-loader: 490; /* behind menu-bar */
 $z-index-modal: 510;
 

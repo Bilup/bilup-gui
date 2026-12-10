@@ -1,7 +1,10 @@
 @import "../../css/colors.css";
+@import "../../css/z-index.css";
 
 .menu {
     position: absolute;
+    /* Above the stage, but still below modals (e.g. the settings window). */
+    z-index: $z-index-menu-bar;
     border: 1px solid $ui-black-transparent;
     border-radius: 0 0 8px 8px;
     background-color: $menu-bar-background;
