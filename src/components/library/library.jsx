@@ -256,7 +256,8 @@ class LibraryComponent extends React.Component {
         const filteredData = this.state.canDisplay && this.props.data && this.getFilteredData();
         return (
             <Modal
-                fullScreen
+                fullScreen={!this.props.windowed}
+                className={classNames({[styles.windowed]: this.props.windowed})}
                 contentLabel={this.props.title}
                 id={this.props.id}
                 onRequestClose={this.handleClose}
@@ -396,13 +397,15 @@ LibraryComponent.propTypes = {
     showPlayButton: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),
     title: PropTypes.string.isRequired,
-    removedTrademarks: PropTypes.bool
+    removedTrademarks: PropTypes.bool,
+    windowed: PropTypes.bool
 };
 
 LibraryComponent.defaultProps = {
     filterable: true,
     persistableKey: 'name',
-    showPlayButton: false
+    showPlayButton: false,
+    windowed: false
 };
 
 export default injectIntl(LibraryComponent);

@@ -1,6 +1,30 @@
 @import "../../css/units.css";
 @import "../../css/colors.css";
 
+/* Fixed-size movable window, used by the extension library. */
+.windowed {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+
+    /* The full screen library had this background; without it the translucent
+       filter bar shows the editor through the window. */
+    background-color: $ui-secondary;
+
+    width: 880px;
+    max-width: calc(100vw - 80px);
+    height: 560px;
+    max-height: calc(100vh - 140px);
+}
+
+/* The modal's content box must stretch so the item grid can scroll. */
+.windowed > div {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
 .library-scroll-grid {
     display: flex;
     justify-content: flex-start;
