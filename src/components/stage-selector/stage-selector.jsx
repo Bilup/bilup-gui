@@ -8,11 +8,7 @@ import ActionMenu from '../action-menu/action-menu.jsx';
 import styles from './stage-selector.css';
 import {isRtl} from '@turbowarp/scratch-l10n';
 
-import backdropIcon from '../action-menu/icon--backdrop.svg';
-import fileUploadIcon from '../action-menu/icon--file-upload.svg';
-import paintIcon from '../action-menu/icon--paint.svg';
-import surpriseIcon from '../action-menu/icon--surprise.svg';
-import searchIcon from '../action-menu/icon--search.svg';
+import {Image, Paintbrush, Search, Dices, Upload} from 'lucide-react';
 
 const messages = defineMessages({
     addBackdropFromLibrary: {
@@ -97,11 +93,11 @@ const StageSelector = props => {
             <div className={styles.count}>{backdropCount}</div>
             <ActionMenu
                 className={styles.addButton}
-                img={backdropIcon}
+                img={<Image />}
                 moreButtons={[
                     {
                         title: intl.formatMessage(messages.addBackdropFromFile),
-                        img: fileUploadIcon,
+                        img: <Upload />,
                         onClick: onBackdropFileUploadClick,
                         fileAccept: '.svg, .png, .bmp, .jpg, .jpeg, .jfif, .webp, .gif',
                         fileChange: onBackdropFileUpload,
@@ -109,16 +105,16 @@ const StageSelector = props => {
                         fileMultiple: true
                     }, {
                         title: intl.formatMessage(messages.addBackdropFromSurprise),
-                        img: surpriseIcon,
+                        img: <Dices />,
                         onClick: onSurpriseBackdropClick
 
                     }, {
                         title: intl.formatMessage(messages.addBackdropFromPaint),
-                        img: paintIcon,
+                        img: <Paintbrush />,
                         onClick: onEmptyBackdropClick
                     }, {
                         title: intl.formatMessage(messages.addBackdropFromLibrary),
-                        img: searchIcon,
+                        img: <Search />,
                         onClick: onNewBackdropClick
                     }
                 ]}

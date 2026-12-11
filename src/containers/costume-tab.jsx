@@ -27,12 +27,7 @@ import {
 import {setRestore} from '../reducers/restore-deletion';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 
-import addLibraryBackdropIcon from '../components/asset-panel/icon--add-backdrop-lib.svg';
-import addLibraryCostumeIcon from '../components/asset-panel/icon--add-costume-lib.svg';
-import fileUploadIcon from '../components/action-menu/icon--file-upload.svg';
-import paintIcon from '../components/action-menu/icon--paint.svg';
-import surpriseIcon from '../components/action-menu/icon--surprise.svg';
-import searchIcon from '../components/action-menu/icon--search.svg';
+import {Image, Paintbrush, Search, Ghost, Dices, Upload} from 'lucide-react';
 
 import {getCostumeLibrary, getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
 
@@ -265,7 +260,7 @@ class CostumeTab extends React.Component {
         const addFileMessage = isStage ? messages.addFileBackdropMsg : messages.addFileCostumeMsg;
         const addSurpriseFunc = isStage ? this.handleSurpriseBackdrop : this.handleSurpriseCostume;
         const addLibraryFunc = isStage ? onNewLibraryBackdropClick : onNewLibraryCostumeClick;
-        const addLibraryIcon = isStage ? addLibraryBackdropIcon : addLibraryCostumeIcon;
+        const addLibraryIcon = isStage ? <Image /> : <Ghost />;
 
         const costumeData = target.costumes ? target.costumes.map(costume => ({
             name: costume.name,
@@ -283,7 +278,7 @@ class CostumeTab extends React.Component {
                     },
                     {
                         title: intl.formatMessage(addFileMessage),
-                        img: fileUploadIcon,
+                        img: <Upload />,
                         onClick: this.handleFileUploadClick,
                         fileAccept: '.svg, .png, .bmp, .jpg, .jpeg, .jfif, .webp, .gif',
                         fileChange: this.handleCostumeUpload,
@@ -292,17 +287,17 @@ class CostumeTab extends React.Component {
                     },
                     {
                         title: intl.formatMessage(messages.addSurpriseCostumeMsg),
-                        img: surpriseIcon,
+                        img: <Dices />,
                         onClick: addSurpriseFunc
                     },
                     {
                         title: intl.formatMessage(messages.addBlankCostumeMsg),
-                        img: paintIcon,
+                        img: <Paintbrush />,
                         onClick: this.handleNewBlankCostume
                     },
                     {
                         title: intl.formatMessage(addLibraryMessage),
-                        img: searchIcon,
+                        img: <Search />,
                         onClick: addLibraryFunc
                     }
                 ]}

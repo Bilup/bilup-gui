@@ -127,11 +127,18 @@ class ActionMenu extends React.Component {
                     ref={this.setButtonRef}
                     onClick={this.clickDelayer(onClick)}
                 >
-                    <img
-                        className={styles.mainIcon}
-                        draggable={false}
-                        src={mainImg}
-                    />
+                    {React.isValidElement(mainImg) ? (
+                        React.cloneElement(mainImg, {
+                            'aria-hidden': true,
+                            'className': styles.mainIcon
+                        })
+                    ) : (
+                        <img
+                            className={styles.mainIcon}
+                            draggable={false}
+                            src={mainImg}
+                        />
+                    )}
                 </button>
                 <ReactTooltip
                     className={styles.tooltip}
@@ -157,11 +164,18 @@ class ActionMenu extends React.Component {
                                         data-tip={title}
                                         onClick={hasFileInput ? handleClick : this.clickDelayer(handleClick)}
                                     >
-                                        <img
-                                            className={styles.moreIcon}
-                                            draggable={false}
-                                            src={img}
-                                        />
+                                        {React.isValidElement(img) ? (
+                                            React.cloneElement(img, {
+                                                'aria-hidden': true,
+                                                'className': styles.moreIcon
+                                            })
+                                        ) : (
+                                            <img
+                                                className={styles.moreIcon}
+                                                draggable={false}
+                                                src={img}
+                                            />
+                                        )}
                                         {hasFileInput ? (
                                             <input
                                                 accept={fileAccept}
@@ -192,9 +206,9 @@ class ActionMenu extends React.Component {
 
 ActionMenu.propTypes = {
     className: PropTypes.string,
-    img: PropTypes.string,
+    img: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
     moreButtons: PropTypes.arrayOf(PropTypes.shape({
-        img: PropTypes.string,
+        img: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
         title: PropTypes.node.isRequired,
         onClick: PropTypes.func, // Optional, "coming soon" if no callback provided
         fileAccept: PropTypes.string, // Optional, only for file upload

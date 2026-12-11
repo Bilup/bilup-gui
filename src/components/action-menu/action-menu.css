@@ -20,6 +20,7 @@ $more-button-size: 2.25rem;
     cursor: pointer;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     background: $looks-secondary;
+    color: #ffffff;
     outline: none;
     border: none;
     transition: background-color 0.2s;

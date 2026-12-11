@@ -7,11 +7,7 @@ import VM from 'scratch-vm';
 import AssetPanel from '../components/asset-panel/asset-panel.jsx';
 import soundIcon from '../components/asset-panel/icon--sound.svg';
 import soundIconRtl from '../components/asset-panel/icon--sound-rtl.svg';
-import addSoundFromLibraryIcon from '../components/asset-panel/icon--add-sound-lib.svg';
-import addSoundFromRecordingIcon from '../components/asset-panel/icon--add-sound-record.svg';
-import fileUploadIcon from '../components/action-menu/icon--file-upload.svg';
-import surpriseIcon from '../components/action-menu/icon--surprise.svg';
-import searchIcon from '../components/action-menu/icon--search.svg';
+import {Mic, Volume2, Search, Dices, Upload} from 'lucide-react';
 
 import RecordModal from './record-modal.jsx';
 import SoundEditor from './sound-editor.jsx';
@@ -228,11 +224,11 @@ class SoundTab extends React.Component {
             <AssetPanel
                 buttons={isSupported ? [{
                     title: intl.formatMessage(messages.addSound),
-                    img: addSoundFromLibraryIcon,
+                    img: <Volume2 />,
                     onClick: onNewSoundFromLibraryClick
                 }, {
                     title: intl.formatMessage(messages.fileUploadSound),
-                    img: fileUploadIcon,
+                    img: <Upload />,
                     onClick: this.handleFileUploadClick,
                     fileAccept: '.wav, .mp3, .ogg, .flac, .aac, .m4a',
                     fileChange: this.handleSoundUpload,
@@ -240,15 +236,15 @@ class SoundTab extends React.Component {
                     fileMultiple: true
                 }, {
                     title: intl.formatMessage(messages.surpriseSound),
-                    img: surpriseIcon,
+                    img: <Dices />,
                     onClick: this.handleSurpriseSound
                 }, {
                     title: intl.formatMessage(messages.recordSound),
-                    img: addSoundFromRecordingIcon,
+                    img: <Mic />,
                     onClick: onNewSoundFromRecordingClick
                 }, {
                     title: intl.formatMessage(messages.addSound),
-                    img: searchIcon,
+                    img: <Search />,
                     onClick: onNewSoundFromLibraryClick
                 }] : []}
                 dragType={DragConstants.SOUND}
