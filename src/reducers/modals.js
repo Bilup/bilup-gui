@@ -18,6 +18,7 @@ const MODAL_RESTORE_POINTS = 'restorePointModal';
 const MODAL_FONTS = 'fontsModal';
 const MODAL_UNKNOWN_PLATFORM = 'unknownPlatformModal';
 const MODAL_INVALID_PROJECT = 'invalidProjectModal';
+const MODAL_ADDON_SETTINGS = 'addonSettingsModal';
 
 const initialState = {
     [MODAL_BACKDROP_LIBRARY]: false,
@@ -36,7 +37,8 @@ const initialState = {
     [MODAL_RESTORE_POINTS]: false,
     [MODAL_FONTS]: false,
     [MODAL_UNKNOWN_PLATFORM]: false,
-    [MODAL_INVALID_PROJECT]: false
+    [MODAL_INVALID_PROJECT]: false,
+    [MODAL_ADDON_SETTINGS]: false
 };
 
 const reducer = function (state, action) {
@@ -102,6 +104,9 @@ const openUsernameModal = function () {
 const openSettingsModal = function () {
     return openModal(MODAL_SETTINGS);
 };
+const openAddonSettingsModal = function () {
+    return openModal(MODAL_ADDON_SETTINGS);
+};
 const openCustomExtensionModal = function () {
     return openModal(MODAL_CUSTOM_EXTENSION);
 };
@@ -153,6 +158,9 @@ const closeUsernameModal = function () {
 const closeSettingsModal = function () {
     return closeModal(MODAL_SETTINGS);
 };
+const closeAddonSettingsModal = function () {
+    return closeModal(MODAL_ADDON_SETTINGS);
+};
 const closeCustomExtensionModal = function () {
     return closeModal(MODAL_CUSTOM_EXTENSION);
 };
@@ -183,6 +191,7 @@ export {
     openConnectionModal,
     openUsernameModal,
     openSettingsModal,
+    openAddonSettingsModal,
     openCustomExtensionModal,
     openRestorePointModal,
     openFontsModal,
@@ -200,6 +209,7 @@ export {
     closeConnectionModal,
     closeUsernameModal,
     closeSettingsModal,
+    closeAddonSettingsModal,
     closeCustomExtensionModal,
     closeRestorePointModal,
     closeFontsModal,

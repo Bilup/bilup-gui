@@ -1,0 +1,25 @@
+.modal-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 1000px;
+    max-width: calc(100vw - 80px);
+    height: 680px;
+    max-height: calc(100vh - 140px);
+}
+
+/* Modal renders its content inside a Box which needs to stretch. */
+.modal-content > div {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.frame {
+    flex-grow: 1;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background-color: #ffffff;
+}
