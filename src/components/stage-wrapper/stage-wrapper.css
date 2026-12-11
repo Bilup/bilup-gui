@@ -21,7 +21,8 @@
 
 .stage-wrapper.full-screen {
     position: fixed;
-    top: $stage-menu-height;
+    /* The menu bar is hidden in full screen, so the stage fills the window. */
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
@@ -30,6 +31,13 @@
     /* spacing between stage and control bar (on the top), or between
     stage and window edges (on left/right/bottom) */
     padding: $stage-full-screen-stage-padding;
+
+    /*
+        The stage header is a fixed overlay at the top of the window. Reserve
+        its height (already subtracted from the full screen stage dimensions)
+        so the stage is not covered by the controls.
+    */
+    padding-top: calc($stage-menu-height + $stage-full-screen-stage-padding);
 
     /* this centers the stage */
     display: flex;
