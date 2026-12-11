@@ -260,6 +260,8 @@ class LibraryComponent extends React.Component {
                 className={classNames({[styles.windowed]: this.props.windowed})}
                 contentLabel={this.props.title}
                 id={this.props.id}
+                minHeight={360}
+                minWidth={480}
                 onRequestClose={this.handleClose}
             >
                 {(this.props.filterable || this.props.tags) && (

@@ -21,13 +21,14 @@
 }
 
 .modal-content {
+    position: relative;
     margin: 100px auto;
     outline: none;
 
     /* The overlay ignores pointer events so the editor stays usable; the window
        itself must opt back in. */
     pointer-events: auto;
-    border: 4px solid $ui-white-transparent;
+    border: 2px solid $ui-white-transparent;
     padding: 0;
     border-radius: $space;
     user-select: none;
@@ -120,31 +121,16 @@ $sides: 20rem;
 .header-item-title {
     flex-grow: 1;
     flex-shrink: 0;
-    justify-content: center;
     user-select: none;
     letter-spacing: 0.4px;
     cursor: inherit;
-}
-
-[dir="ltr"] .header-item-title {
-    margin: 0 -$sides 0 0;
-}
-
-[dir="rtl"] .header-item-title {
-    margin: 0 0 0 -$sides;
-}
-
-.full-screen [dir="ltr"] .header-item-title {
-    margin: 0 0 0 -$sides;
-}
-
-.full-screen [dir="rtl"] .header-item-title {
-    margin: 0 -$sides 0 0;
+    text-align: left;
 }
 
 .header-item-close {
-    flex-basis: $sides;
+    flex-basis: auto;
     justify-content: flex-end;
+    order: 3;
     z-index: 1;
 }
 
@@ -164,16 +150,119 @@ $sides: 20rem;
 }
 
 .header-item-help {
-    padding: 0;
+    padding: 0 0.5rem;
+    order: 2;
     z-index: 1;
 }
 
-[dir="ltr"] .header-item-help {
-    margin-right: -4.75rem;
+.maximize-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-left: 0.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 0.25rem;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.85;
 }
 
-[dir="rtl"] .header-item-help {
-    margin-left: -4.75rem;
+.maximize-button:hover {
+    opacity: 1;
+    background-color: $ui-black-transparent;
+}
+
+.maximize-button svg {
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.modal-content.maximized {
+    border-width: 0;
+    border-radius: 0;
+}
+
+.modal-content.maximized .header {
+    cursor: default;
+}
+
+.resize-zone {
+    position: absolute;
+    z-index: 2;
+}
+
+/* The window can be resized from every edge and corner. */
+.resize-n {
+    top: 0;
+    right: 8px;
+    left: 8px;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.resize-s {
+    right: 8px;
+    bottom: 0;
+    left: 8px;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.resize-e {
+    top: 8px;
+    right: 0;
+    bottom: 8px;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.resize-w {
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.resize-ne {
+    top: 0;
+    right: 0;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    cursor: nesw-resize;
+}
+
+.resize-nw {
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    cursor: nwse-resize;
+}
+
+.resize-se {
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    cursor: nwse-resize;
+}
+
+.resize-sw {
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    cursor: nesw-resize;
 }
 
 .help-button {

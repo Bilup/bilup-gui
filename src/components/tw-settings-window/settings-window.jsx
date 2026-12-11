@@ -77,6 +77,8 @@ class SettingsWindow extends React.Component {
                 className={styles.modalContent}
                 contentLabel={this.props.intl.formatMessage(messages.title)}
                 id="settingsWindow"
+                minHeight={420}
+                minWidth={640}
                 onRequestClose={this.props.onClose}
             >
                 <div className={styles.window}>
