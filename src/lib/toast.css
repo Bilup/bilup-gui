@@ -1,0 +1,61 @@
+.container {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 340px;
+    padding: 8px 12px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 8px;
+    background-color: var(--ui-modal-background);
+    color: var(--text-primary);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast.leaving {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.image {
+    display: block;
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%;
+    max-height: 160px;
+    border-radius: 4px;
+    object-fit: contain;
+    background-color: rgba(127, 127, 127, 0.15);
+}
+
+.message {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: inherit;
+}

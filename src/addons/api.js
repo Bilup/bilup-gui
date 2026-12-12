@@ -26,6 +26,8 @@ import addonEntries from './generated/addon-entries';
 import {addContextMenu} from './contextmenu';
 import * as modal from './modal';
 import * as addonWindow from './window.jsx';
+import {registerAddonMenuItem} from '../lib/addon-menu';
+import showToastNotification from '../lib/toast';
 import * as textColorHelpers from './libraries/common/cs/text-color.esm.js';
 import * as conditionalStyles from './conditional-style';
 import getPrecedence from './addon-precedence';
@@ -670,6 +672,14 @@ class Tab extends EventTargetShim {
 
     createWindow (options) {
         return addonWindow.createWindow(this, options);
+    }
+
+    addMenuItem (options) {
+        return registerAddonMenuItem(options);
+    }
+
+    showToast (options) {
+        return showToastNotification(options);
     }
 
     confirm (...args) {

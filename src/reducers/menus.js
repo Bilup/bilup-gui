@@ -3,6 +3,7 @@ const CLOSE_MENU = 'scratch-gui/menus/CLOSE_MENU';
 
 const MENU_ABOUT = 'aboutMenu';
 const MENU_ACCOUNT = 'accountMenu';
+const MENU_ADDONS = 'addonsMenu';
 const MENU_EDIT = 'editMenu';
 const MENU_FILE = 'fileMenu';
 const MENU_LOGIN = 'loginMenu';
@@ -49,6 +50,7 @@ const rootMenu = new Menu('root')
     .addChild(new Menu(MENU_ERRORS))
     .addChild(new Menu(MENU_FILE))
     .addChild(new Menu(MENU_EDIT))
+    .addChild(new Menu(MENU_ADDONS))
     .addChild(new Menu(MENU_MODE))
     .addChild(new Menu(MENU_LOGIN))
     .addChild(new Menu(MENU_ACCOUNT))
@@ -57,6 +59,7 @@ const rootMenu = new Menu('root')
 const initialState = {
     [MENU_ABOUT]: false,
     [MENU_ACCOUNT]: false,
+    [MENU_ADDONS]: false,
     [MENU_EDIT]: false,
     [MENU_FILE]: false,
     [MENU_LOGIN]: false,
@@ -113,6 +116,10 @@ const openEditMenu = () => openMenu(MENU_EDIT);
 const closeEditMenu = () => closeMenu(MENU_EDIT);
 const editMenuOpen = state => state.scratchGui.menus[MENU_EDIT];
 
+const openAddonsMenu = () => openMenu(MENU_ADDONS);
+const closeAddonsMenu = () => closeMenu(MENU_ADDONS);
+const addonsMenuOpen = state => state.scratchGui.menus[MENU_ADDONS];
+
 const openFileMenu = () => openMenu(MENU_FILE);
 const closeFileMenu = () => closeMenu(MENU_FILE);
 const fileMenuOpen = state => state.scratchGui.menus[MENU_FILE];
@@ -141,6 +148,9 @@ export {
     openEditMenu,
     closeEditMenu,
     editMenuOpen,
+    openAddonsMenu,
+    closeAddonsMenu,
+    addonsMenuOpen,
     openFileMenu,
     closeFileMenu,
     fileMenuOpen,

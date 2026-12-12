@@ -6,7 +6,7 @@ import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import bowser from 'bowser';
 import React from 'react';
-import {FileText, Pencil} from 'lucide-react';
+import {FileText, Pencil, Puzzle} from 'lucide-react';
 
 import VM from 'scratch-vm';
 
@@ -25,6 +25,7 @@ import SB3Downloader from '../../containers/sb3-downloader.jsx';
 import DeletionRestorer from '../../containers/deletion-restorer.jsx';
 import TurboMode from '../../containers/turbo-mode.jsx';
 import MenuBarHOC from '../../containers/menu-bar-hoc.jsx';
+import {subscribeAddonMenu} from '../../lib/addon-menu';
 
 import FramerateChanger from '../../containers/tw-framerate-changer.jsx';
 import ChangeUsername from '../../containers/tw-change-username.jsx';
@@ -64,6 +65,9 @@ import {
     openEditMenu,
     closeEditMenu,
     editMenuOpen,
+    openAddonsMenu,
+    closeAddonsMenu,
+    addonsMenuOpen,
     openLoginMenu,
     closeLoginMenu,
     loginMenuOpen,
@@ -190,7 +194,11 @@ MenuItemLink.propTypes = {
 class MenuBar extends React.Component {
     constructor (props) {
         super(props);
+        this.state = {addonMenuItems: []};
+        this.unsubscribeAddonMenu = null;
         bindAll(this, [
+            'handleClickAddonMenuItem',
+            'handleClickAddonSettings',
             'handleClickSeeInside',
             'handleClickNew',
             'handleClickNewWindow',
@@ -210,9 +218,26 @@ class MenuBar extends React.Component {
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
+        this.unsubscribeAddonMenu = subscribeAddonMenu(addonMenuItems => {
+            this.setState({addonMenuItems});
+        });
     }
     componentWillUnmount () {
         document.removeEventListener('keydown', this.handleKeyPress);
+        if (this.unsubscribeAddonMenu) {
+            this.unsubscribeAddonMenu();
+            this.unsubscribeAddonMenu = null;
+        }
+    }
+    handleClickAddonMenuItem (item) {
+        this.props.onRequestCloseAddons();
+        item.onClick();
+    }
+    handleClickAddonSettings () {
+        this.props.onRequestCloseAddons();
+        if (this.props.onClickAddonSettings) {
+            this.props.onClickAddonSettings();
+        }
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -843,6 +868,54 @@ class MenuBar extends React.Component {
                                 )}
                             </MenuBarMenu>
                         </MenuLabel>
+                        <MenuLabel
+                            open={this.props.addonsMenuOpen}
+                            onOpen={this.props.onClickAddons}
+                            onClose={this.props.onRequestCloseAddons}
+                        >
+                            <Puzzle size={20} />
+                            <span className={styles.collapsibleLabel}>
+                                <FormattedMessage
+                                    defaultMessage="Addons"
+                                    description="Menu bar item to open addon settings"
+                                    id="tw.menuBar.addons"
+                                />
+                            </span>
+                            <img
+                                src={dropdownCaret}
+                                draggable={false}
+                                width={8}
+                                height={5}
+                            />
+                            <MenuBarMenu
+                                className={classNames(styles.menuBarMenu)}
+                                open={this.props.addonsMenuOpen}
+                                place={this.props.isRtl ? 'left' : 'right'}
+                            >
+                                {this.state.addonMenuItems.length > 0 && (
+                                    <MenuSection>
+                                        {this.state.addonMenuItems.map(item => (
+                                            <MenuItem
+                                                key={item.id}
+                                                // eslint-disable-next-line react/jsx-no-bind
+                                                onClick={() => this.handleClickAddonMenuItem(item)}
+                                            >
+                                                {item.label}
+                                            </MenuItem>
+                                        ))}
+                                    </MenuSection>
+                                )}
+                                <MenuSection>
+                                    <MenuItem onClick={this.handleClickAddonSettings}>
+                                        <FormattedMessage
+                                            defaultMessage="Addons"
+                                            description="Menu bar item to open addon settings"
+                                            id="tw.menuBar.addons"
+                                        />
+                                    </MenuItem>
+                                </MenuSection>
+                            </MenuBarMenu>
+                        </MenuLabel>
                         {this.props.isTotallyNormal && (
                             <MenuLabel
                                 open={this.props.modeMenuOpen}
@@ -996,6 +1069,7 @@ MenuBar.propTypes = {
     onRequestCloseErrors: PropTypes.func,
     confirmReadyToReplaceProject: PropTypes.func,
     editMenuOpen: PropTypes.bool,
+    addonsMenuOpen: PropTypes.bool,
     enableCommunity: PropTypes.bool,
     fileMenuOpen: PropTypes.bool,
     handleSaveProject: PropTypes.func,
@@ -1025,6 +1099,7 @@ MenuBar.propTypes = {
     onClickPackager: PropTypes.func,
     onClickRestorePoints: PropTypes.func,
     onClickEdit: PropTypes.func,
+    onClickAddons: PropTypes.func,
     onClickFile: PropTypes.func,
     onClickMode: PropTypes.func,
     onClickNew: PropTypes.func,
@@ -1036,6 +1111,7 @@ MenuBar.propTypes = {
     onProjectTelemetryEvent: PropTypes.func,
     onRequestCloseAbout: PropTypes.func,
     onRequestCloseEdit: PropTypes.func,
+    onRequestCloseAddons: PropTypes.func,
     onRequestCloseFile: PropTypes.func,
     onRequestCloseMode: PropTypes.func,
     onRequestOpenAbout: PropTypes.func,
@@ -1068,6 +1144,7 @@ const mapStateToProps = (state, ownProps) => {
         currentLocale: state.locales.locale,
         fileMenuOpen: fileMenuOpen(state),
         editMenuOpen: editMenuOpen(state),
+        addonsMenuOpen: addonsMenuOpen(state),
         errors: state.scratchGui.tw.compileErrors,
         errorsMenuOpen: errorsMenuOpen(state),
         isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
@@ -1101,6 +1178,8 @@ const mapDispatchToProps = dispatch => ({
     onRequestCloseFile: () => dispatch(closeFileMenu()),
     onClickEdit: () => dispatch(openEditMenu()),
     onRequestCloseEdit: () => dispatch(closeEditMenu()),
+    onClickAddons: () => dispatch(openAddonsMenu()),
+    onRequestCloseAddons: () => dispatch(closeAddonsMenu()),
     onClickErrors: () => dispatch(openErrorsMenu()),
     onRequestCloseErrors: () => dispatch(closeErrorsMenu()),
     onClickLogin: () => dispatch(openLoginMenu()),
