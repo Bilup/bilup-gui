@@ -48,8 +48,10 @@ class BackdropLibrary extends React.Component {
     render () {
         return (
             <LibraryComponent
+                closeOnSelect={false}
                 data={this.state.data.then ? null : this.state.data}
                 id="backdropLibrary"
+                windowed
                 tags={backdropTags}
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemSelected={this.handleItemSelect}

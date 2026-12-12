@@ -3,11 +3,10 @@ import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import {Search, X} from 'lucide-react';
 
 import LibraryItem from '../../containers/library-item.jsx';
 import Modal from '../../containers/modal.jsx';
-import Divider from '../divider/divider.jsx';
-import Filter from '../filter/filter.jsx';
 import TagButton from '../../containers/tag-button.jsx';
 import Spinner from '../spinner/spinner.jsx';
 import Separator from '../tw-extension-separator/separator.jsx';
@@ -82,7 +81,9 @@ class LibraryComponent extends React.Component {
         }
     }
     handleSelect (id) {
-        this.handleClose();
+        if (this.props.closeOnSelect) {
+            this.handleClose();
+        }
         this.props.onItemSelected(this.getFilteredData()[id]);
     }
     readFavoritesFromStorage () {
@@ -264,104 +265,122 @@ class LibraryComponent extends React.Component {
                 minWidth={480}
                 onRequestClose={this.handleClose}
             >
-                {(this.props.filterable || this.props.tags) && (
-                    <div className={styles.filterBar}>
-                        {this.props.filterable && (
-                            <Filter
-                                className={classNames(
-                                    styles.filterBarItem,
-                                    styles.filter
-                                )}
-                                filterQuery={this.state.filterQuery}
-                                inputClassName={styles.filterInput}
-                                placeholderText={this.props.intl.formatMessage(messages.filterPlaceholder)}
-                                onChange={this.handleFilterChange}
-                                onClear={this.handleFilterClear}
-                            />
-                        )}
-                        {this.props.filterable && this.props.tags && (
-                            <Divider className={classNames(styles.filterBarItem, styles.divider)} />
-                        )}
-                        {this.props.tags &&
-                            <div className={styles.tagWrapper}>
-                                {tagListPrefix.concat(this.props.tags).map((tagProps, id) => (
-                                    <TagButton
-                                        active={this.state.selectedTag === tagProps.tag.toLowerCase()}
-                                        className={classNames(
-                                            styles.filterBarItem,
-                                            styles.tagButton,
-                                            tagProps.className
-                                        )}
-                                        key={`tag-button-${id}`}
-                                        onClick={this.handleTagClick}
-                                        {...tagProps}
+                <div className={styles.body}>
+                    {(this.props.filterable || this.props.tags) && (
+                        <div className={styles.sidebar}>
+                            {this.props.filterable && (
+                                <div className={styles.search}>
+                                    <Search
+                                        aria-hidden="true"
+                                        className={styles.searchIcon}
+                                        size={16}
                                     />
-                                ))}
-                            </div>
-                        }
-                    </div>
-                )}
-                <div
-                    className={classNames(styles.libraryScrollGrid, {
-                        [styles.withFilterBar]: this.props.filterable || this.props.tags
-                    })}
-                    ref={this.setFilteredDataRef}
-                >
-                    {filteredData && this.getFilteredData().map((dataItem, index) => (
-                        dataItem === '---' ? (
-                            <Separator key={index} />
-                        ) : (
-                            <LibraryItem
-                                bluetoothRequired={dataItem.bluetoothRequired}
-                                collaborator={dataItem.collaborator}
-                                description={dataItem.description}
-                                disabled={dataItem.disabled}
-                                extensionId={dataItem.extensionId}
-                                href={dataItem.href}
-                                featured={dataItem.featured}
-                                hidden={dataItem.hidden}
-                                iconMd5={dataItem.costumes ? dataItem.costumes[0].md5ext : dataItem.md5ext}
-                                iconRawURL={dataItem.rawURL}
-                                icons={dataItem.costumes}
-                                id={index}
-                                incompatibleWithScratch={dataItem.incompatibleWithScratch}
-                                favorite={this.state.favorites.includes(dataItem[this.props.persistableKey])}
-                                onFavorite={this.handleFavorite}
-                                insetIconURL={dataItem.insetIconURL}
-                                internetConnectionRequired={dataItem.internetConnectionRequired}
-                                isPlaying={this.state.playingItem === index}
-                                key={dataItem.key || (
-                                    typeof dataItem.name === 'string' ?
-                                        dataItem.name :
-                                        dataItem.rawURL
-                                )}
-                                name={dataItem.name}
-                                credits={dataItem.credits}
-                                samples={dataItem.samples}
-                                docsURI={dataItem.docsURI}
-                                showPlayButton={this.props.showPlayButton}
-                                onMouseEnter={this.handleMouseEnter}
-                                onMouseLeave={this.handleMouseLeave}
-                                onSelect={this.handleSelect}
-                            />
-                        )
-                    ))}
-                    {filteredData && this.props.removedTrademarks && (
-                        <React.Fragment>
-                            {filteredData.length > 0 && (
-                                <Separator />
+                                    <input
+                                        className={styles.searchInput}
+                                        placeholder={this.props.intl.formatMessage(messages.filterPlaceholder)}
+                                        type="text"
+                                        value={this.state.filterQuery}
+                                        onChange={this.handleFilterChange}
+                                    />
+                                    {this.state.filterQuery.length > 0 && (
+                                        <button
+                                            aria-label="Clear"
+                                            className={styles.searchClear}
+                                            onClick={this.handleFilterClear}
+                                            type="button"
+                                        >
+                                            <X
+                                                aria-hidden="true"
+                                                size={14}
+                                            />
+                                        </button>
+                                    )}
+                                </div>
                             )}
-                            <RemovedTrademarks />
-                        </React.Fragment>
-                    )}
-                    {!filteredData && (
-                        <div className={styles.spinnerWrapper}>
-                            <Spinner
-                                large
-                                level="primary"
-                            />
+                            {this.props.tags && (
+                                <div className={styles.tagList}>
+                                    {tagListPrefix.concat(this.props.tags).map((tagProps, id) => (
+                                        <TagButton
+                                            active={this.state.selectedTag === tagProps.tag.toLowerCase()}
+                                            className={classNames(
+                                                styles.sidebarTag,
+                                                {
+                                                    [styles.sidebarTagActive]:
+                                                        this.state.selectedTag === tagProps.tag.toLowerCase()
+                                                },
+                                                tagProps.className
+                                            )}
+                                            key={`tag-button-${id}`}
+                                            onClick={this.handleTagClick}
+                                            {...tagProps}
+                                        />
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
+                    <div className={styles.content}>
+                        <div
+                            className={styles.libraryScrollGrid}
+                            ref={this.setFilteredDataRef}
+                        >
+                            {filteredData && this.getFilteredData().map((dataItem, index) => (
+                                dataItem === '---' ? (
+                                    <Separator key={index} />
+                                ) : (
+                                    <LibraryItem
+                                        bluetoothRequired={dataItem.bluetoothRequired}
+                                        collaborator={dataItem.collaborator}
+                                        description={dataItem.description}
+                                        disabled={dataItem.disabled}
+                                        extensionId={dataItem.extensionId}
+                                        href={dataItem.href}
+                                        featured={dataItem.featured}
+                                        hidden={dataItem.hidden}
+                                        iconMd5={dataItem.costumes ? dataItem.costumes[0].md5ext : dataItem.md5ext}
+                                        iconRawURL={dataItem.rawURL}
+                                        icons={dataItem.costumes}
+                                        id={index}
+                                        incompatibleWithScratch={dataItem.incompatibleWithScratch}
+                                        favorite={this.state.favorites.includes(dataItem[this.props.persistableKey])}
+                                        onFavorite={this.handleFavorite}
+                                        insetIconURL={dataItem.insetIconURL}
+                                        internetConnectionRequired={dataItem.internetConnectionRequired}
+                                        isPlaying={this.state.playingItem === index}
+                                        key={dataItem.key || (
+                                            typeof dataItem.name === 'string' ?
+                                                dataItem.name :
+                                                dataItem.rawURL
+                                        )}
+                                        name={dataItem.name}
+                                        credits={dataItem.credits}
+                                        samples={dataItem.samples}
+                                        docsURI={dataItem.docsURI}
+                                        showPlayButton={this.props.showPlayButton}
+                                        onMouseEnter={this.handleMouseEnter}
+                                        onMouseLeave={this.handleMouseLeave}
+                                        onSelect={this.handleSelect}
+                                    />
+                                )
+                            ))}
+                            {filteredData && this.props.removedTrademarks && (
+                                <React.Fragment>
+                                    {filteredData.length > 0 && (
+                                        <Separator />
+                                    )}
+                                    <RemovedTrademarks />
+                                </React.Fragment>
+                            )}
+                            {!filteredData && (
+                                <div className={styles.spinnerWrapper}>
+                                    <Spinner
+                                        large
+                                        level="primary"
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </Modal>
         );
@@ -394,6 +413,7 @@ LibraryComponent.propTypes = {
     onItemMouseEnter: PropTypes.func,
     onItemMouseLeave: PropTypes.func,
     onItemSelected: PropTypes.func,
+    closeOnSelect: PropTypes.bool,
     onRequestClose: PropTypes.func,
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
@@ -404,6 +424,7 @@ LibraryComponent.propTypes = {
 };
 
 LibraryComponent.defaultProps = {
+    closeOnSelect: true,
     filterable: true,
     persistableKey: 'name',
     showPlayButton: false,

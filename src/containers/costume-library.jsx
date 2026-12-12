@@ -47,8 +47,10 @@ class CostumeLibrary extends React.PureComponent {
     render () {
         return (
             <LibraryComponent
+                closeOnSelect={false}
                 data={this.state.data.then ? null : this.state.data}
                 id="costumeLibrary"
+                windowed
                 tags={spriteTags}
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 removedTrademarks

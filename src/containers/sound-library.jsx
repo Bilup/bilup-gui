@@ -176,9 +176,11 @@ class SoundLibrary extends React.PureComponent {
     render () {
         return (
             <LibraryComponent
+                closeOnSelect={false}
                 showPlayButton
                 data={this.state.data}
                 id="soundLibrary"
+                windowed
                 setStopHandler={this.setStopHandler}
                 tags={soundTags}
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
