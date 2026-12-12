@@ -116,18 +116,25 @@ export default async function ({ addon, console, msg }) {
     debuggerButtonContent.classList.toggle("sa-debugger-unread", unreadMessage);
   };
 
-  const interfaceContainer = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("card_card", { others: "sa-debugger-interface" }),
+  let handleWindowClose = () => {};
+  const debuggerWindow = addon.tab.createWindow({
+    id: "debugger",
+    title: msg("debug"),
+    width: 540,
+    height: 400,
+    minWidth: 300,
+    minHeight: 200,
+    contentClassName: "sa-debugger-interface",
+    onClose: () => handleWindowClose(),
   });
+  const interfaceContainer = debuggerWindow.content;
   const interfaceHeader = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("card_header-buttons"),
+    className: addon.tab.scratchClass("card_header-buttons", { others: "sa-debugger-toolbar" }),
   });
   const tabListElement = Object.assign(document.createElement("ul"), {
     className: "sa-debugger-tabs",
   });
-  const buttonContainerElement = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("card_header-buttons-right", { others: "sa-debugger-header-buttons" }),
-  });
+
   const tabContentContainer = Object.assign(document.createElement("div"), {
     className: "sa-debugger-tab-content",
   });
@@ -160,57 +167,20 @@ export default async function ({ addon, console, msg }) {
   let isInterfaceVisible = false;
   const setInterfaceVisible = (_isVisible) => {
     isInterfaceVisible = _isVisible;
-    interfaceContainer.style.display = isInterfaceVisible ? "flex" : "";
     if (isInterfaceVisible) {
+      debuggerWindow.open();
       activeTab.show();
     } else {
+      debuggerWindow.close();
       activeTab.hide();
     }
   };
+  handleWindowClose = () => setInterfaceVisible(false);
 
-  let mouseOffsetX = 0;
-  let mouseOffsetY = 0;
-  let lastX = 0;
-  let lastY = 0;
-  const handleStartDrag = (e) => {
-    e.preventDefault();
-    mouseOffsetX = e.clientX - interfaceContainer.offsetLeft;
-    mouseOffsetY = e.clientY - interfaceContainer.offsetTop;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    document.addEventListener("pointerup", handleStopDrag);
-    document.addEventListener("pointermove", handleDragInterface);
-  };
-  const handleStopDrag = () => {
-    document.removeEventListener("pointerup", handleStopDrag);
-    document.removeEventListener("pointermove", handleDragInterface);
-  };
-  const moveInterface = (x, y) => {
-    lastX = x;
-    lastY = y;
-    const width = (document.documentElement.clientWidth || document.body.clientWidth) - 1;
-    const height = (document.documentElement.clientHeight || document.body.clientHeight) - 1;
-    const clampedX = Math.max(0, Math.min(x - mouseOffsetX, width - interfaceContainer.offsetWidth));
-    const clampedY = Math.max(0, Math.min(y - mouseOffsetY, height - interfaceContainer.offsetHeight));
-    interfaceContainer.style.left = clampedX + "px";
-    interfaceContainer.style.top = clampedY + "px";
-  };
-  const handleDragInterface = (e) => {
-    e.preventDefault();
-    moveInterface(e.clientX, e.clientY);
-  };
-  window.addEventListener("resize", () => {
-    moveInterface(lastX, lastY);
-  });
-  interfaceHeader.addEventListener("pointerdown", handleStartDrag);
-  interfaceHeader.addEventListener("touchmove", (e) => e.preventDefault());
-
-  interfaceHeader.append(tabListElement, buttonContainerElement);
+  interfaceHeader.append(tabListElement);
   interfaceFooter.appendChild(footerButtonContainer);
   // TW: append compilerWarning after interfaceHeader
   interfaceContainer.append(interfaceHeader, compilerWarning, tabContentContainer, interfaceFooter);
-  document.body.append(interfaceContainer);
-  moveInterface(0, 0); // necessary to initialize position if running scratch-gui locally
 
   const createIconButton = ({ text, icon, description }) => {
     const button = Object.assign(document.createElement("div"), {
@@ -275,24 +245,6 @@ export default async function ({ addon, console, msg }) {
   };
   updateUnpauseVisibility(isPaused());
   onPauseChanged(updateUnpauseVisibility);
-
-  // Close button structure copied from addon-api/content-script/modal.js
-  const closeContainer = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("modal_header-item", "modal_header-item-close"),
-  });
-  const closeButton = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("close-button_close-button", "close-button_large"),
-    title: msg("close"),
-  });
-  closeContainer.appendChild(closeButton);
-  closeButton.appendChild(
-    Object.assign(document.createElement("img"), {
-      className: addon.tab.scratchClass("close-button_close-icon"),
-      src: addon.self.getResource("/icons/close.svg") /* rewritten by pull.js */,
-      draggable: false,
-    })
-  );
-  closeButton.addEventListener("click", () => setInterfaceVisible(false));
 
   const originalStep = vm.runtime._step;
   const afterStepCallbacks = [];
@@ -630,9 +582,6 @@ export default async function ({ addon, console, msg }) {
 
     removeAllChildren(tabContentContainer);
     tabContentContainer.appendChild(tab.content);
-
-    removeAllChildren(buttonContainerElement);
-    buttonContainerElement.appendChild(closeContainer);
 
     removeAllChildren(footerButtonContainer);
     footerButtonContainer.appendChild(unpauseContainer);
