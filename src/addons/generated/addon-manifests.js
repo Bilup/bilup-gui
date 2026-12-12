@@ -31,14 +31,13 @@ import _pick_colors_from_stage from "../addons/pick-colors-from-stage/_manifest_
 import _custom_block_shape from "../addons/custom-block-shape/_manifest_entry.js";
 import _editor_square_inputs from "../addons/editor-square-inputs/_manifest_entry.js";
 import _zebra_striping from "../addons/zebra-striping/_manifest_entry.js";
-import _editor_compact from "../addons/editor-compact/_manifest_entry.js";
-import _custom_menu_bar from "../addons/custom-menu-bar/_manifest_entry.js";
 import _editor_theme3 from "../addons/editor-theme3/_manifest_entry.js";
 import _custom_block_text from "../addons/custom-block-text/_manifest_entry.js";
 import _editor_colored_context_menus from "../addons/editor-colored-context-menus/_manifest_entry.js";
 import _editor_stage_left from "../addons/editor-stage-left/_manifest_entry.js";
 import _editor_buttons_reverse_order from "../addons/editor-buttons-reverse-order/_manifest_entry.js";
 import _variable_manager from "../addons/variable-manager/_manifest_entry.js";
+import _stage_snapshot from "../addons/stage-snapshot/_manifest_entry.js";
 import _search_sprites from "../addons/search-sprites/_manifest_entry.js";
 import _sprite_properties from "../addons/sprite-properties/_manifest_entry.js";
 import _gamepad from "../addons/gamepad/_manifest_entry.js";
@@ -69,7 +68,6 @@ import _editor_comment_previews from "../addons/editor-comment-previews/_manifes
 import _columns from "../addons/columns/_manifest_entry.js";
 import _number_pad from "../addons/number-pad/_manifest_entry.js";
 import _editor_number_arrow_keys from "../addons/editor-number-arrow-keys/_manifest_entry.js";
-import _expanded_backpack from "../addons/expanded-backpack/_manifest_entry.js";
 import _script_snap from "../addons/script-snap/_manifest_entry.js";
 import _fullscreen from "../addons/fullscreen/_manifest_entry.js";
 import _hide_stage from "../addons/hide-stage/_manifest_entry.js";
@@ -113,14 +111,13 @@ export default {
   "custom-block-shape": _custom_block_shape,
   "editor-square-inputs": _editor_square_inputs,
   "zebra-striping": _zebra_striping,
-  "editor-compact": _editor_compact,
-  "custom-menu-bar": _custom_menu_bar,
   "editor-theme3": _editor_theme3,
   "custom-block-text": _custom_block_text,
   "editor-colored-context-menus": _editor_colored_context_menus,
   "editor-stage-left": _editor_stage_left,
   "editor-buttons-reverse-order": _editor_buttons_reverse_order,
   "variable-manager": _variable_manager,
+  "stage-snapshot": _stage_snapshot,
   "search-sprites": _search_sprites,
   "sprite-properties": _sprite_properties,
   "gamepad": _gamepad,
@@ -151,7 +148,6 @@ export default {
   "columns": _columns,
   "number-pad": _number_pad,
   "editor-number-arrow-keys": _editor_number_arrow_keys,
-  "expanded-backpack": _expanded_backpack,
   "script-snap": _script_snap,
   "fullscreen": _fullscreen,
   "hide-stage": _hide_stage,
