@@ -25,7 +25,7 @@ const ACCENT_MAP = {
     [ACCENT_TEAL]: accentTeal,
     [ACCENT_RAINBOW]: accentRainbow
 };
-const ACCENT_DEFAULT = ACCENT_RED;
+const ACCENT_DEFAULT = ACCENT_TEAL;
 
 const GUI_LIGHT = 'light';
 const GUI_DARK = 'dark';
