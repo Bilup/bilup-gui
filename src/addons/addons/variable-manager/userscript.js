@@ -6,7 +6,7 @@ export default async function ({ addon, console, msg }) {
   let preventUpdate = false;
 
   const manager = document.createElement("div");
-  manager.classList.add(addon.tab.scratchClass("asset-panel_wrapper"), "sa-var-manager");
+  manager.classList.add("sa-var-manager");
 
   const searchBox = document.createElement("input");
   searchBox.placeholder = msg("search");
@@ -43,21 +43,35 @@ export default async function ({ addon, console, msg }) {
   manager.appendChild(localVars);
   manager.appendChild(globalVars);
 
-  const varTab = document.createElement("li");
-  addon.tab.displayNoneWhileDisabled(varTab, { display: "flex" });
-  varTab.classList.add(addon.tab.scratchClass("react-tabs_react-tabs__tab"), addon.tab.scratchClass("gui_tab"));
-  // Cannot use number due to conflict after leaving and re-entering editor
-  varTab.id = "react-tabs-sa-variable-manager";
+  const varWindow = addon.tab.createWindow({
+    id: "variableManager",
+    title: msg("variables"),
+    width: 540,
+    height: 400,
+    minWidth: 320,
+    minHeight: 240,
+    onClose: () => cleanup(),
+  });
+  varWindow.content.appendChild(manager);
 
-  const varTabIcon = addon.tab.recolorable();
-  varTabIcon.draggable = false;
-  varTabIcon.src = addon.self.getResource("/icon.svg") /* rewritten by pull.js */;
-
-  const varTabText = document.createElement("span");
-  varTabText.innerText = msg("variables");
-
-  varTab.appendChild(varTabIcon);
-  varTab.appendChild(varTabText);
+  const varButtonOuter = document.createElement("div");
+  varButtonOuter.className = "sa-var-manager-container";
+  const varButton = Object.assign(document.createElement("div"), {
+    className: addon.tab.scratchClass("button_outlined-button", "stage-header_stage-button"),
+    title: msg("variables"),
+    draggable: false,
+  });
+  const varButtonContent = Object.assign(document.createElement("div"), {
+    className: addon.tab.scratchClass("button_content"),
+  });
+  const varButtonIcon = Object.assign(document.createElement("img"), {
+    className: addon.tab.scratchClass("stage-header_stage-button-icon"),
+    draggable: false,
+    src: addon.self.getResource("/icon.svg") /* rewritten by pull.js */,
+  });
+  varButtonContent.appendChild(varButtonIcon);
+  varButton.appendChild(varButtonContent);
+  varButtonOuter.appendChild(varButton);
 
   function updateHeadingVisibility() {
     // used to hide the headings if there are no variables
@@ -280,7 +294,7 @@ export default async function ({ addon, console, msg }) {
   }
 
   function fullReload() {
-    if (addon.tab.redux.state?.scratchGui?.editorTab?.activeTabIndex !== 3 || preventUpdate) return;
+    if (!varWindow.isOpen || preventUpdate) return;
 
     const editingTarget = vm.runtime.getEditingTarget();
     const stage = vm.runtime.getTargetForStage();
@@ -313,7 +327,7 @@ export default async function ({ addon, console, msg }) {
   }
 
   function quickReload() {
-    if (addon.tab.redux.state?.scratchGui?.editorTab?.activeTabIndex !== 3 || preventUpdate) return;
+    if (!varWindow.isOpen || preventUpdate) return;
 
     for (const variable of localVariables) {
       variable.updateValue();
@@ -328,46 +342,15 @@ export default async function ({ addon, console, msg }) {
     globalVariables = [];
   }
 
-  varTab.addEventListener("click", (e) => {
-    addon.tab.redux.dispatch({ type: "scratch-gui/navigation/ACTIVATE_TAB", activeTabIndex: 3 });
+  varButton.addEventListener("click", () => {
+    varWindow.open();
+    fullReload();
   });
-
-  function setVisible(visible) {
-    if (visible) {
-      varTab.classList.add(
-        addon.tab.scratchClass("react-tabs_react-tabs__tab--selected"),
-        addon.tab.scratchClass("gui_is-selected")
-      );
-      const contentArea = document.querySelector("[class^=gui_tabs]");
-      contentArea.insertAdjacentElement("beforeend", manager);
-      fullReload();
-    } else {
-      varTab.classList.remove(
-        addon.tab.scratchClass("react-tabs_react-tabs__tab--selected"),
-        addon.tab.scratchClass("gui_is-selected")
-      );
-      manager.remove();
-      cleanup();
-    }
-  }
 
   addon.tab.redux.initialize();
   addon.tab.redux.addEventListener("statechanged", ({ detail }) => {
-    if (detail.action.type === "scratch-gui/navigation/ACTIVATE_TAB") {
-      const varManagerWasSelected = document.body.contains(manager);
-      const switchedToVarManager = detail.action.activeTabIndex === 3;
-
-      if (varManagerWasSelected && !switchedToVarManager) {
-        // Fixes #5773
-        queueMicrotask(() => window.dispatchEvent(new Event("resize")));
-      }
-
-      setVisible(switchedToVarManager);
-    } else if (detail.action.type === "scratch-gui/mode/SET_PLAYER") {
-      if (!detail.action.isPlayerOnly && addon.tab.redux.state.scratchGui.editorTab.activeTabIndex === 3) {
-        // DOM doesn't actually exist yet
-        queueMicrotask(() => setVisible(true));
-      }
+    if (detail.action.type === "scratch-gui/mode/SET_PLAYER" && detail.action.isPlayerOnly) {
+      varWindow.close();
     }
   });
 
@@ -398,17 +381,24 @@ export default async function ({ addon, console, msg }) {
   };
 
   addon.self.addEventListener("disabled", () => {
-    if (addon.tab.redux.state.scratchGui.editorTab.activeTabIndex === 3) {
-      addon.tab.redux.dispatch({ type: "scratch-gui/navigation/ACTIVATE_TAB", activeTabIndex: 2 });
-    }
+    varWindow.close();
   });
 
   while (true) {
-    await addon.tab.waitForElement("[class^='react-tabs_react-tabs__tab-list']", {
+    await addon.tab.waitForElement('[class^="stage-header_stage-size-row"], [class^="stage-header_fullscreen-buttons-row_"]', {
       markAsSeen: true,
-      reduxEvents: ["scratch-gui/mode/SET_PLAYER", "fontsLoaded/SET_FONTS_LOADED", "scratch-gui/locales/SELECT_LOCALE"],
-      reduxCondition: (state) => !state.scratchGui.mode.isPlayerOnly,
+      reduxEvents: [
+        "scratch-gui/mode/SET_PLAYER",
+        "scratch-gui/mode/SET_FULL_SCREEN",
+        "fontsLoaded/SET_FONTS_LOADED",
+        "scratch-gui/locales/SELECT_LOCALE",
+      ],
     });
-    addon.tab.appendToSharedSpace({ space: "afterSoundTab", element: varTab, order: 3 });
+    if (addon.tab.editorMode === "editor") {
+      addon.tab.appendToSharedSpace({ space: "stageHeader", element: varButtonOuter, order: 1 });
+    } else {
+      varButtonOuter.remove();
+      varWindow.close();
+    }
   }
 }
