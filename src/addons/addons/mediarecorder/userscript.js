@@ -1,7 +1,7 @@
 import downloadBlob from "../../libraries/common/cs/download-blob.js";
 
 export default async ({ addon, console, msg }) => {
-  let recordElem;
+  let menuController;
   let isRecording = false;
   let isWaitingForFlag = false;
   let waitingForFlagFunc = null;
@@ -22,11 +22,30 @@ export default async ({ addon, console, msg }) => {
   ].find((i) => MediaRecorder.isTypeSupported(i));
   const fileExtension = mimeType.split(";")[0].split("/")[1];
 
+  const setRecordMenuLabel = label => {
+    if (menuController) menuController.setLabel(label);
+  };
+
   while (true) {
-    const elem = await addon.tab.waitForElement('div[class*="menu-bar_file-group"] > div:last-child:not(.sa-record)', {
-      markAsSeen: true,
-      reduxEvents: ["scratch-gui/mode/SET_PLAYER", "fontsLoaded/SET_FONTS_LOADED", "scratch-gui/locales/SELECT_LOCALE"],
-    });
+    await addon.tab.waitForElement(
+      '[class^="stage-header_stage-size-row"], [class^="stage-header_fullscreen-buttons-row_"]',
+      {
+        markAsSeen: true,
+        reduxEvents: [
+          "scratch-gui/mode/SET_PLAYER",
+          "scratch-gui/mode/SET_FULL_SCREEN",
+          "fontsLoaded/SET_FONTS_LOADED",
+          "scratch-gui/locales/SELECT_LOCALE",
+        ],
+      }
+    );
+    if (addon.tab.editorMode !== "editor") {
+      if (menuController) {
+        menuController.remove();
+        menuController = null;
+      }
+      continue;
+    }
     const getOptions = () => {
       const { backdrop, container, content, closeButton, remove } = addon.tab.createModal(msg("option-title"), {
         isOpen: true,
@@ -203,8 +222,7 @@ export default async ({ addon, console, msg }) => {
     };
     const disposeRecorder = () => {
       isRecording = false;
-      recordElem.textContent = msg("record");
-      recordElem.title = "";
+      setRecordMenuLabel(msg("record"));
       recorder = null;
       recordBuffer = [];
       clearTimeout(timeout);
@@ -256,10 +274,7 @@ export default async ({ addon, console, msg }) => {
       }
       if (opts.waitUntilFlag) {
         isWaitingForFlag = true;
-        Object.assign(recordElem, {
-          textContent: msg("click-flag"),
-          title: msg("click-flag-description"),
-        });
+        setRecordMenuLabel(msg("click-flag"));
         abortController = new AbortController();
         try {
           await Promise.race([
@@ -315,36 +330,36 @@ export default async ({ addon, console, msg }) => {
       const delay = opts.delay || 0;
       const roundedDelay = Math.floor(delay);
       for (let index = 0; index < roundedDelay; index++) {
-        recordElem.textContent = msg("starting-in", { secs: roundedDelay - index });
+        setRecordMenuLabel(msg("starting-in", { secs: roundedDelay - index }));
         await new Promise((resolve) => setTimeout(resolve, 975));
       }
       setTimeout(
         () => {
-          recordElem.textContent = msg("stop");
+          setRecordMenuLabel(msg("stop"));
 
           recorder.start(1000);
         },
         (delay - roundedDelay) * 1000
       );
     };
-    if (!recordElem) {
-      recordElem = Object.assign(document.createElement("div"), {
-        className: "sa-record " + elem.className,
-        textContent: msg("record"),
-      });
-      recordElem.addEventListener("click", async () => {
-        if (isRecording) {
-          stopRecording();
-        } else {
-          const opts = await getOptions();
-          if (!opts) {
-            console.log("Canceled");
-            return;
+    if (!menuController) {
+      menuController = addon.tab.addMenuItem({
+        id: "mediarecorder",
+        label: msg("record"),
+        order: 30,
+        onClick: async () => {
+          if (isRecording) {
+            stopRecording();
+          } else {
+            const opts = await getOptions();
+            if (!opts) {
+              console.log("Canceled");
+              return;
+            }
+            startRecording(opts);
           }
-          startRecording(opts);
-        }
+        },
       });
     }
-    elem.parentElement.appendChild(recordElem);
   }
 };
