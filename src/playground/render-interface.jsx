@@ -50,7 +50,7 @@ const isInvalidEmbed = window.parent !== window;
 
 const messages = defineMessages({
     defaultTitle: {
-        defaultMessage: 'Run Scratch projects faster',
+        defaultMessage: 'Elevate your creation',
         description: 'Title of homepage',
         id: 'tw.guiDefaultTitle'
     }
