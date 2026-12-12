@@ -231,6 +231,8 @@
     "tw.settingsModal.warpTimer": "循环计时器",
     "tw.settingsModal.warpTimerHelp": "让脚本检查它们是否卡在长循环或无限循环中，并以低帧率运行，从而避免它们在循环结束前使浏览器假死。这会解决大多数崩溃，但对性能有很大负面影响，所以它只在编辑器中默认启用。",
     "tw.settingsWindow.appearance": "外观",
+    "tw.settingsWindow.general": "通用",
+    "tw.settingsWindow.search": "搜索设置",
     "tw.settingsModal.language": "语言",
     "tw.settingsWindow.theme": "主题",
     "tw.soundEditorNotSupported": "浏览器不支持声音编辑器。",
