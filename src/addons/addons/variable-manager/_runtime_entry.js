@@ -3,9 +3,31 @@ import _js from "./userscript.js";
 import _css from "!css-loader!./style.css";
 import _asset from "!url-loader!./icon.svg";
 import _asset2 from "!url-loader!./search.svg";
+import _asset3 from "!url-loader!./icons/database.svg";
+import _asset4 from "!url-loader!./icons/variable.svg";
+import _asset5 from "!url-loader!./icons/list.svg";
+import _asset6 from "!url-loader!./icons/cloud.svg";
+import _asset7 from "!url-loader!./icons/refresh.svg";
+import _asset8 from "!url-loader!./icons/search.svg";
+import _asset9 from "!url-loader!./icons/plus.svg";
+import _asset10 from "!url-loader!./icons/trash.svg";
+import _asset11 from "!url-loader!./icons/check.svg";
+import _asset12 from "!url-loader!./icons/eye.svg";
+import _asset13 from "!url-loader!./icons/eye-off.svg";
 export const resources = {
   "userscript.js": _js,
   "style.css": _css,
   "icon.svg": _asset,
   "search.svg": _asset2,
+  "icons/database.svg": _asset3,
+  "icons/variable.svg": _asset4,
+  "icons/list.svg": _asset5,
+  "icons/cloud.svg": _asset6,
+  "icons/refresh.svg": _asset7,
+  "icons/search.svg": _asset8,
+  "icons/plus.svg": _asset9,
+  "icons/trash.svg": _asset10,
+  "icons/check.svg": _asset11,
+  "icons/eye.svg": _asset12,
+  "icons/eye-off.svg": _asset13,
 };
