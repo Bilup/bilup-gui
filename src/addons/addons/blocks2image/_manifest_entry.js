@@ -3,7 +3,9 @@ const manifest = {
   "editorOnly": true,
   "name": "Save blocks as image",
   "description": "Right click the code area to export blocks as SVG/PNG images.",
-  "tags": [],
+  "tags": [
+    "recommended"
+  ],
   "credits": [
     {
       "name": "summerscar"
@@ -15,6 +17,6 @@ const manifest = {
       "url": "userscript.js"
     }
   ],
-  "enabledByDefault": false
+  "enabledByDefault": true
 };
 export default manifest;

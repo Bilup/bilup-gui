@@ -18,8 +18,10 @@ const manifest = {
       "url": "style.css"
     }
   ],
-  "tags": [],
+  "tags": [
+    "recommended"
+  ],
   "dynamicDisable": true,
-  "enabledByDefault": false
+  "enabledByDefault": true
 };
 export default manifest;

@@ -104,7 +104,9 @@ const manifest = {
     }
   ],
   "tags": [
-    "new"
-  ]
+    "new",
+    "recommended"
+  ],
+  "enabledByDefault": true
 };
 export default manifest;

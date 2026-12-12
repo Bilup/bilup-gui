@@ -17,7 +17,9 @@ const manifest = {
       "link": "https://scratch.mit.edu/users/thecolaber"
     }
   ],
-  "tags": [],
+  "tags": [
+    "recommended"
+  ],
   "userscripts": [
     {
       "url": "userscript.js"
@@ -72,6 +74,7 @@ const manifest = {
       }
     }
   ],
-  "dynamicDisable": true
+  "dynamicDisable": true,
+  "enabledByDefault": true
 };
 export default manifest;

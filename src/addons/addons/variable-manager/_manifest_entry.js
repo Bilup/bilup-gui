@@ -22,7 +22,9 @@ const manifest = {
     }
   ],
   "dynamicDisable": true,
-  "tags": [],
-  "enabledByDefault": false
+  "tags": [
+    "recommended"
+  ],
+  "enabledByDefault": true
 };
 export default manifest;

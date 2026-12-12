@@ -3,7 +3,9 @@ const manifest = {
   "editorOnly": true,
   "name": "Block count",
   "description": "Shows the total number of blocks in a project in the editor menu bar. Previously part of \"sprite and script count\".",
-  "tags": [],
+  "tags": [
+    "recommended"
+  ],
   "credits": [
     {
       "name": "TheColaber",
@@ -15,6 +17,7 @@ const manifest = {
     {
       "url": "blockcount.js"
     }
-  ]
+  ],
+  "enabledByDefault": true
 };
 export default manifest;

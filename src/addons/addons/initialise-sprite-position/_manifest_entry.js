@@ -47,7 +47,7 @@ const manifest = {
       "id": "duplicate",
       "name": "Position for duplicated sprites",
       "type": "select",
-      "default": "randomize",
+      "default": "keep",
       "potentialValues": [
         {
           "id": "custom",
@@ -64,7 +64,9 @@ const manifest = {
       ]
     }
   ],
-  "tags": [],
-  "enabledByDefault": false
+  "tags": [
+    "recommended"
+  ],
+  "enabledByDefault": true
 };
 export default manifest;

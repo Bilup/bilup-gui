@@ -8,7 +8,9 @@ const manifest = {
       "name": "TheKodeToad"
     }
   ],
-  "tags": [],
+  "tags": [
+    "recommended"
+  ],
   "userscripts": [
     {
       "url": "userscript.js"
@@ -19,6 +21,7 @@ const manifest = {
       "url": "style.css"
     }
   ],
-  "dynamicDisable": true
+  "dynamicDisable": true,
+  "enabledByDefault": true
 };
 export default manifest;

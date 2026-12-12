@@ -11,7 +11,8 @@ const manifest = {
     }
   ],
   "tags": [
-    "theme"
+    "theme",
+    "recommended"
   ],
   "userscripts": [
     {
@@ -40,6 +41,7 @@ const manifest = {
       "default": false
     }
   ],
-  "dynamicDisable": true
+  "dynamicDisable": true,
+  "enabledByDefault": true
 };
 export default manifest;

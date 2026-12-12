@@ -20,6 +20,9 @@ const manifest = {
       "url": "style.css"
     }
   ],
-  "tags": []
+  "tags": [
+    "recommended"
+  ],
+  "enabledByDefault": true
 };
 export default manifest;

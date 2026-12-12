@@ -4,7 +4,8 @@ const manifest = {
   "name": "Remove curved stage border",
   "description": "Removes the curved border around the stage, allowing you to see the corners.",
   "tags": [
-    "theme"
+    "theme",
+    "recommended"
   ],
   "credits": [
     {
@@ -12,7 +13,7 @@ const manifest = {
       "link": "https://scratch.mit.edu/users/Tacodiva7729/"
     }
   ],
-  "enabledByDefault": false,
+  "enabledByDefault": true,
   "dynamicDisable": true,
   "userstyles": [
     {
