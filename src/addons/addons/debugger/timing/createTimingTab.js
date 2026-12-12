@@ -12,7 +12,7 @@ export default async function createTimingTab({ debug, addon, console, msg }) {
   const vm = addon.tab.traps.vm;
   const profilingRestartNotice = Object.assign(document.createElement("div"), {
     className: "sa-timing-restart-notice",
-    textContent: "Restart the project to begin profiling.",
+    textContent: msg("timing-restart"),
     hidden: true,
   });
   const profilingUnsupportedNotice = Object.assign(document.createElement("div"), {
@@ -220,11 +220,11 @@ export default async function createTimingTab({ debug, addon, console, msg }) {
         ? ["label", "totalTime", "percent"]
         : ["label", "totalTime", "avgTime", "percent", "callCount"];
       const headerNames = {
-        label: "Label",
-        totalTime: "Total Time (ms)",
-        avgTime: "Avg Time (ms)",
-        percent: config.showRatioTime ? "Ratio Time" : "Percent Time",
-        callCount: "Call Count",
+        label: msg("timing-label"),
+        totalTime: `${msg("timing-total-time")} (ms)`,
+        avgTime: `${msg("timing-average-time")} (ms)`,
+        percent: config.showRatioTime ? msg("timing-ratio-time") : msg("timing-percent-time"),
+        callCount: msg("timing-call-count"),
       };
 
       // Create CSV headers

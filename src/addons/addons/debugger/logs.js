@@ -93,7 +93,7 @@ export default async function createLogsTab({ debug, addon, console, msg }) {
     downloadBlob(filename, new Blob([text], { type: "text/plain" }));
   };
   exportButton.element.addEventListener("click", async (e) => {
-    const defaultFormat = "{sprite}: {content} ({type})";
+    const defaultFormat = msg("export-default-format");
     const exportFormat = e.shiftKey
       ? await addon.tab.prompt(msg("export"), msg("enter-format"), defaultFormat, { useEditorClasses: true })
       : defaultFormat;

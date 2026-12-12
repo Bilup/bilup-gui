@@ -2,9 +2,9 @@ import { isPaused, setPaused, onPauseChanged, setup } from "./module.js";
 import createLogsTab from "./logs.js";
 import createThreadsTab from "./threads.js";
 import createPerformanceTab from "./performance.js";
+import createMemoryTab from "./memory.js";
 import createTimingTab from "./timing/createTimingTab.js";
 import Utils from "../find-bar/blockly/Utils.js";
-import addSmallStageClass from "../../libraries/common/cs/small-stage.js";
 
 const removeAllChildren = (element) => {
   while (element.firstChild) {
@@ -97,39 +97,25 @@ export default async function ({ addon, console, msg }) {
   });
   const ScratchBlocks = await addon.tab.traps.getBlockly();
 
-  const debuggerButtonOuter = document.createElement("div");
-  debuggerButtonOuter.className = "sa-debugger-container";
-  const debuggerButton = document.createElement("div");
-  debuggerButton.className = addon.tab.scratchClass("button_outlined-button", "stage-header_stage-button");
-  const debuggerButtonContent = document.createElement("div");
-  debuggerButtonContent.className = addon.tab.scratchClass("button_content");
-  const debuggerButtonImage = document.createElement("img");
-  debuggerButtonImage.className = addon.tab.scratchClass("stage-header_stage-button-icon");
-  debuggerButtonImage.draggable = false;
-  debuggerButtonImage.src = addon.self.getResource("/icons/debug.svg") /* rewritten by pull.js */;
-  debuggerButtonContent.appendChild(debuggerButtonImage);
-  debuggerButton.appendChild(debuggerButtonContent);
-  debuggerButtonOuter.appendChild(debuggerButton);
-  debuggerButton.addEventListener("click", () => setInterfaceVisible(true));
-
-  const setHasUnreadMessage = (unreadMessage) => {
-    debuggerButtonContent.classList.toggle("sa-debugger-unread", unreadMessage);
-  };
+  const setHasUnreadMessage = () => {};
 
   let handleWindowClose = () => {};
   const debuggerWindow = addon.tab.createWindow({
     id: "debugger",
     title: msg("debug"),
-    width: 540,
+    width: 720,
     height: 400,
-    minWidth: 300,
+    minWidth: 700,
     minHeight: 200,
     contentClassName: "sa-debugger-interface",
     onClose: () => handleWindowClose(),
   });
   const interfaceContainer = debuggerWindow.content;
-  const interfaceHeader = Object.assign(document.createElement("div"), {
-    className: addon.tab.scratchClass("card_header-buttons", { others: "sa-debugger-toolbar" }),
+  const interfaceSidebar = Object.assign(document.createElement("div"), {
+    className: "sa-debugger-sidebar",
+  });
+  const interfaceMain = Object.assign(document.createElement("div"), {
+    className: "sa-debugger-main",
   });
   const tabListElement = Object.assign(document.createElement("ul"), {
     className: "sa-debugger-tabs",
@@ -154,8 +140,7 @@ export default async function ({ addon, console, msg }) {
     });
   });
   compilerWarning.className = "sa-debugger-compiler-warning";
-  // TW: TODO: translate
-  compilerWarning.textContent = "The debugger works best when the compiler is disabled.";
+  compilerWarning.textContent = msg("compiler-warning");
   // The timing tab profiles compiled projects too, so the warning doesn't apply there.
   let isTimingTabActive = false;
   const updateCompilerWarningVisibility = () => {
@@ -176,11 +161,17 @@ export default async function ({ addon, console, msg }) {
     }
   };
   handleWindowClose = () => setInterfaceVisible(false);
+  addon.tab.addMenuItem({
+    id: "debugger",
+    label: msg("debug"),
+    order: 10,
+    onClick: () => setInterfaceVisible(true),
+  });
 
-  interfaceHeader.append(tabListElement);
+  interfaceSidebar.appendChild(tabListElement);
   interfaceFooter.appendChild(footerButtonContainer);
-  // TW: append compilerWarning after interfaceHeader
-  interfaceContainer.append(interfaceHeader, compilerWarning, tabContentContainer, interfaceFooter);
+  interfaceMain.append(compilerWarning, tabContentContainer, interfaceFooter);
+  interfaceContainer.append(interfaceSidebar, interfaceMain);
 
   const createIconButton = ({ text, icon, description }) => {
     const button = Object.assign(document.createElement("div"), {
@@ -211,11 +202,9 @@ export default async function ({ addon, console, msg }) {
 
   const createHeaderTab = ({ text, icon }) => {
     const tab = document.createElement("li");
-    // TW: recolor Scratch Addons' purple icons to the selected TurboWarp accent.
-    const imageElement = Object.assign(addon.tab.recolorable(), {
-      src: icon,
-      draggable: false,
-    });
+    const imageElement = document.createElement("span");
+    imageElement.className = "sa-debugger-tab-icon";
+    imageElement.style.setProperty("--sa-debugger-tab-icon", `url("${icon}")`);
     const textElement = Object.assign(document.createElement("span"), {
       textContent: text,
     });
@@ -547,8 +536,9 @@ export default async function ({ addon, console, msg }) {
   logsTab = await createLogsTab(api);
   const threadsTab = await createThreadsTab(api);
   const performanceTab = await createPerformanceTab(api);
+  const memoryTab = await createMemoryTab(api);
   timingTab = await createTimingTab(api);
-  const allTabs = [logsTab, threadsTab, performanceTab, timingTab];
+  const allTabs = [logsTab, threadsTab, performanceTab, memoryTab, timingTab];
 
   for (const message of messagesLoggedBeforeLogsTabLoaded) {
     logsTab.addLog(...message);
@@ -602,8 +592,6 @@ export default async function ({ addon, console, msg }) {
     tabListElement.appendChild(tab.tab.element);
   }
   setActiveTab(allTabs[0]);
-
-  addSmallStageClass();
 
   const ogGreenFlag = vm.runtime.greenFlag;
   vm.runtime.greenFlag = function (...args) {
@@ -689,26 +677,4 @@ export default async function ({ addon, console, msg }) {
     ogSetVariableTo.call(this, args, util);
   };
   */
-
-  while (true) {
-    await addon.tab.waitForElement(
-      // TW: changed structure of header
-      '[class^="stage-header_stage-size-row"], [class^="stage-header_fullscreen-buttons-row_"]',
-      {
-        markAsSeen: true,
-        reduxEvents: [
-          "scratch-gui/mode/SET_PLAYER",
-          "scratch-gui/mode/SET_FULL_SCREEN",
-          "fontsLoaded/SET_FONTS_LOADED",
-          "scratch-gui/locales/SELECT_LOCALE",
-        ],
-      }
-    );
-    if (addon.tab.editorMode === "editor") {
-      addon.tab.appendToSharedSpace({ space: "stageHeader", element: debuggerButtonOuter, order: 0 });
-    } else {
-      debuggerButtonOuter.remove();
-      setInterfaceVisible(false);
-    }
-  }
 }

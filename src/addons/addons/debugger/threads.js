@@ -67,7 +67,7 @@ export default async function createThreadsTab({ debug, addon, console, msg }) {
       const el = document.createElement('div');
       el.className = "sa-debugger-thread-compiled";
       // TW: TODO: get infrastructure to translate this
-      el.textContent = "Compiled threads can't be stepped and have no stack information.";
+      el.textContent = msg("threads-compiled");
       root.appendChild(el);
     }
 
