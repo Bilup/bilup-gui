@@ -107,6 +107,11 @@ class ModalComponent extends React.Component {
             this.offset = {x: stored.x, y: stored.y};
             if (stored.width && stored.height) {
                 this.size = {width: stored.width, height: stored.height};
+            } else if (this.props.defaultWidth) {
+                this.size = {
+                    width: this.props.defaultWidth,
+                    height: this.props.defaultHeight || null
+                };
             }
             // react-modal provides the content node after mount, so clamp in the
             // next frame when the window has its real size and position.
@@ -583,6 +588,7 @@ class ModalComponent extends React.Component {
                 })}
                 contentLabel={this.props.contentLabel}
                 contentRef={this.setContentRef}
+                parentSelector={this.props.parentSelector}
                 overlayClassName={styles.modalOverlay}
                 onRequestClose={this.props.onRequestClose}
             >
@@ -705,7 +711,10 @@ ModalComponent.propTypes = {
         PropTypes.string,
         PropTypes.object
     ]).isRequired,
+    defaultHeight: PropTypes.number,
+    defaultWidth: PropTypes.number,
     draggable: PropTypes.bool,
+    parentSelector: PropTypes.func,
     fullScreen: PropTypes.bool,
     headerClassName: PropTypes.string,
     headerImage: PropTypes.string,

@@ -25,6 +25,7 @@ import l10nEntries from './generated/l10n-entries';
 import addonEntries from './generated/addon-entries';
 import {addContextMenu} from './contextmenu';
 import * as modal from './modal';
+import * as addonWindow from './window.jsx';
 import * as textColorHelpers from './libraries/common/cs/text-color.esm.js';
 import * as conditionalStyles from './conditional-style';
 import getPrecedence from './addon-precedence';
@@ -665,6 +666,10 @@ class Tab extends EventTargetShim {
 
     createModal (title, {isOpen = false} = {}) {
         return modal.createEditorModal(this, title, {isOpen});
+    }
+
+    createWindow (options) {
+        return addonWindow.createWindow(this, options);
     }
 
     confirm (...args) {

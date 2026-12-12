@@ -1,0 +1,29 @@
+/*
+ * Window wrapper styles for addons. Keeps the same look and behaviour as the
+ * editor's own movable windows.
+ */
+.window {
+    display: flex;
+    flex-direction: column;
+    width: 540px;
+    height: 400px;
+    max-width: calc(100vw - 80px);
+    max-height: calc(100vh - 140px);
+    background: var(--ui-modal-background);
+}
+
+/* Modal wraps its children in a Box; let the content fill it. */
+.window > div {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    overflow: hidden;
+}
