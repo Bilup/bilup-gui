@@ -614,6 +614,33 @@ class CollabService extends Emitter {
         this.setActivity({assetIndex: 0});
     }
 
+    getRemoteActivity (userId) {
+        if (!this._presence) return null;
+        return this._presence.getActivities().get(userId) || null;
+    }
+
+    getRemoteCursor (userId) {
+        if (!this._cursorOverlay) return null;
+        return this._cursorOverlay.getRemotePosition(userId);
+    }
+
+    followUser (userId) {
+        if (this._cursorOverlay) this._cursorOverlay.followUser(userId);
+    }
+
+    stopFollowing () {
+        if (this._cursorOverlay) this._cursorOverlay.stopFollowing();
+    }
+
+    centerOnUser (userId) {
+        if (!this._cursorOverlay) return false;
+        return this._cursorOverlay.centerOnUser(userId);
+    }
+
+    focusAsset (targetId, tab, assetIndex) {
+        this.emit('focus-asset', {targetId, tab, assetIndex});
+    }
+
     // ----- Room state accessors -----
 
     getCurrentUserId () {

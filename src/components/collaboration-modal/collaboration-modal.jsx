@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
-import {LogIn, LogOut, Plus} from 'lucide-react';
+import {Crosshair, Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
 
 import Modal from '../../containers/modal.jsx';
 import {ERROR} from '../../lib/collaboration/error-codes.js';
@@ -99,6 +99,21 @@ const messages = defineMessages({
         defaultMessage: 'sound {index}',
         description: 'Label for a locked sound by number',
         id: 'tw.collaboration.soundNumber'
+    },
+    jumpToMember: {
+        defaultMessage: 'Jump to cursor',
+        description: 'Button that scrolls the workspace to a collaborator cursor',
+        id: 'tw.collaboration.jumpToMember'
+    },
+    followMember: {
+        defaultMessage: 'Follow',
+        description: 'Button that continuously follows a collaborator cursor',
+        id: 'tw.collaboration.followMember'
+    },
+    stopFollowing: {
+        defaultMessage: 'Stop following',
+        description: 'Button that stops following a collaborator',
+        id: 'tw.collaboration.stopFollowing'
     },
     connecting: {
         defaultMessage: 'Connecting…',
@@ -317,6 +332,7 @@ const CollaborationModal = props => {
         extensionRequests,
         editLocks,
         selfId,
+        followingUserId,
         waitingForApproval,
         onApprove,
         onApproveExtension,
@@ -326,7 +342,9 @@ const CollaborationModal = props => {
         onDeny,
         onDenyExtension,
         onGrantEditLock,
+        onJumpToUser,
         onKick,
+        onToggleFollow,
         onJoin,
         onLeave,
         onCancelWait
@@ -568,6 +586,45 @@ const CollaborationModal = props => {
                                             {intl.formatMessage(messages.host)}
                                         </span>
                                     )}
+                                    {user.id !== selfId && (
+                                        <span className={styles.memberActions}>
+                                            <button
+                                                aria-label={intl.formatMessage(messages.jumpToMember)}
+                                                className={styles.memberAction}
+                                                title={intl.formatMessage(messages.jumpToMember)}
+                                                type="button"
+                                                // eslint-disable-next-line react/jsx-no-bind
+                                                onClick={() => {
+                                                    onJumpToUser(user.id);
+                                                    onClose();
+                                                }}
+                                            >
+                                                <Crosshair size={14} />
+                                            </button>
+                                            <button
+                                                aria-label={followingUserId === user.id ?
+                                                    intl.formatMessage(messages.stopFollowing) :
+                                                    intl.formatMessage(messages.followMember)}
+                                                className={classNames(
+                                                    styles.memberAction,
+                                                    {[styles.memberActionActive]: followingUserId === user.id}
+                                                )}
+                                                title={followingUserId === user.id ?
+                                                    intl.formatMessage(messages.stopFollowing) :
+                                                    intl.formatMessage(messages.followMember)}
+                                                type="button"
+                                                // eslint-disable-next-line react/jsx-no-bind
+                                                onClick={() => {
+                                                    onToggleFollow(user.id);
+                                                    onClose();
+                                                }}
+                                            >
+                                                {followingUserId === user.id ?
+                                                    <EyeOff size={14} /> :
+                                                    <Eye size={14} />}
+                                            </button>
+                                        </span>
+                                    )}
                                     {isHost && !user.isHost && (
                                         <button
                                             className={styles.kickButton}
@@ -747,6 +804,7 @@ CollaborationModal.propTypes = {
     extensionRequests: PropTypes.array,
     editLocks: PropTypes.array,
     selfId: PropTypes.string,
+    followingUserId: PropTypes.string,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     errorCode: PropTypes.number,
@@ -759,7 +817,9 @@ CollaborationModal.propTypes = {
     onDeny: PropTypes.func,
     onDenyExtension: PropTypes.func,
     onGrantEditLock: PropTypes.func,
+    onJumpToUser: PropTypes.func,
     onKick: PropTypes.func,
+    onToggleFollow: PropTypes.func,
     onJoin: PropTypes.func,
     onLeave: PropTypes.func,
     onCancelWait: PropTypes.func
@@ -776,6 +836,7 @@ CollaborationModal.defaultProps = {
     extensionRequests: [],
     editLocks: [],
     selfId: null,
+    followingUserId: null,
     waitingForApproval: false
 };
 

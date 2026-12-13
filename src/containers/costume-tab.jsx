@@ -86,7 +86,8 @@ class CostumeTab extends React.Component {
             'handleFileUploadClick',
             'handleCostumeUpload',
             'handleDrop',
-            'setFileInput'
+            'setFileInput',
+            'handleFocusAsset'
         ]);
         const {
             editingTarget,
@@ -130,6 +131,14 @@ class CostumeTab extends React.Component {
     }
     componentDidMount () {
         this.reportActivity();
+        CollaborationService.getInstance().on('focus-asset', this.handleFocusAsset);
+    }
+    componentWillUnmount () {
+        CollaborationService.getInstance().off('focus-asset', this.handleFocusAsset);
+    }
+    handleFocusAsset ({targetId, tab, assetIndex}) {
+        if (tab !== COSTUMES_TAB_INDEX || targetId !== this.props.editingTarget) return;
+        if (typeof assetIndex === 'number') this.setState({selectedCostumeIndex: assetIndex});
     }
     componentDidUpdate (prevProps, prevState) {
         if (prevProps.editingTarget !== this.props.editingTarget ||

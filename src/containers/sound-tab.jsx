@@ -55,7 +55,8 @@ class SoundTab extends React.Component {
             'handleFileUploadClick',
             'handleSoundUpload',
             'handleDrop',
-            'setFileInput'
+            'setFileInput',
+            'handleFocusAsset'
         ]);
         this.state = {selectedSoundIndex: 0};
     }
@@ -82,6 +83,14 @@ class SoundTab extends React.Component {
 
     componentDidMount () {
         this.reportActivity();
+        CollaborationService.getInstance().on('focus-asset', this.handleFocusAsset);
+    }
+    componentWillUnmount () {
+        CollaborationService.getInstance().off('focus-asset', this.handleFocusAsset);
+    }
+    handleFocusAsset ({targetId, tab, assetIndex}) {
+        if (tab !== SOUNDS_TAB_INDEX || targetId !== this.props.editingTarget) return;
+        if (typeof assetIndex === 'number') this.setState({selectedSoundIndex: assetIndex});
     }
     componentDidUpdate (prevProps, prevState) {
         if (prevProps.editingTarget !== this.props.editingTarget ||

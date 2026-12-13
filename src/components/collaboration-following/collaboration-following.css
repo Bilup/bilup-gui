@@ -1,0 +1,30 @@
+.banner {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 999px;
+    background: var(--ui-tertiary);
+    color: var(--text-primary);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    font-size: 0.8rem;
+    transform: translateX(-50%);
+}
+
+.stopButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 999px;
+    background: var(--ui-black-transparent);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+}

@@ -50,6 +50,7 @@ class CursorOverlay {
         this.chatInput = null;
         this.remoteCursors = new Map(); // userId -> {el, label, chat}
         this.remotePositions = new Map(); // userId -> {x, y, targetId}
+        this.followedUserId = null;
         this.isChatting = false;
         this._lastLocalCursor = null;
         this._listeners = [];
@@ -385,6 +386,31 @@ class CursorOverlay {
         cursor.el.style.display = 'block';
     }
 
+    followUser (userId) {
+        this.followedUserId = userId || null;
+        if (this.followedUserId) this.centerOnUser(this.followedUserId);
+    }
+
+    stopFollowing () {
+        this.followedUserId = null;
+    }
+
+    getRemotePosition (userId) {
+        return this.remotePositions.get(userId) || null;
+    }
+
+    centerOnUser (userId) {
+        const position = this.remotePositions.get(userId);
+        if (!position || !this.workspace || !this.workspace.scrollbar) return false;
+        const metrics = this.workspace.getMetrics && this.workspace.getMetrics();
+        if (!metrics) return false;
+        const scale = this.workspace.scale || 1;
+        const left = (position.x * scale) - (metrics.viewWidth / 2) - metrics.contentLeft;
+        const top = (position.y * scale) - (metrics.viewHeight / 2) - metrics.contentTop;
+        this.workspace.scrollbar.set(left, top);
+        return true;
+    }
+
     _renderRemoteCursor (userId, payload) {
         if (!this.layer || !this.workspace) return;
         const cursor = this._ensureRemoteCursor(userId);
@@ -395,6 +421,7 @@ class CursorOverlay {
             targetName: payload.targetName || null
         };
         this.remotePositions.set(userId, position);
+        if (this.followedUserId === userId) this.centerOnUser(userId);
         cursor.labelName.textContent = this.getUsername(userId) || '';
         const avatarUrl = this.getAvatarUrl(userId);
         if (avatarUrl) {

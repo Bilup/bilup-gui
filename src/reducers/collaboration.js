@@ -11,6 +11,7 @@ const SET_COLLABORATION_PENDING_REQUESTS = 'scratch-gui/collaboration/SET_COLLAB
 const SET_COLLABORATION_EXTENSION_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_EXTENSION_REQUESTS';
 const SET_COLLABORATION_EDIT_LOCKS = 'scratch-gui/collaboration/SET_COLLABORATION_EDIT_LOCKS';
 const SET_COLLABORATION_SELF_ID = 'scratch-gui/collaboration/SET_COLLABORATION_SELF_ID';
+const SET_COLLABORATION_FOLLOWING = 'scratch-gui/collaboration/SET_COLLABORATION_FOLLOWING';
 const RESET_COLLABORATION = 'scratch-gui/collaboration/RESET_COLLABORATION';
 
 const initialState = {
@@ -27,7 +28,8 @@ const initialState = {
     pendingRequests: [],
     extensionRequests: [],
     editLocks: [],
-    selfId: null
+    selfId: null,
+    followingUserId: null
 };
 
 const reducer = (state = initialState, action) => {
@@ -72,6 +74,8 @@ const reducer = (state = initialState, action) => {
         return Object.assign({}, state, {editLocks: action.locks || []});
     case SET_COLLABORATION_SELF_ID:
         return Object.assign({}, state, {selfId: action.selfId});
+    case SET_COLLABORATION_FOLLOWING:
+        return Object.assign({}, state, {followingUserId: action.userId});
     case RESET_COLLABORATION:
         return Object.assign({}, initialState, {modalVisible: state.modalVisible});
     default:
@@ -109,6 +113,10 @@ const setCollaborationExtensionRequests = requests => ({
 });
 const setCollaborationEditLocks = locks => ({type: SET_COLLABORATION_EDIT_LOCKS, locks});
 const setCollaborationSelfId = selfId => ({type: SET_COLLABORATION_SELF_ID, selfId});
+const setCollaborationFollowing = userId => ({
+    type: SET_COLLABORATION_FOLLOWING,
+    userId
+});
 const resetCollaboration = () => ({type: RESET_COLLABORATION});
 
 export {
@@ -125,6 +133,7 @@ export {
     SET_COLLABORATION_EXTENSION_REQUESTS,
     SET_COLLABORATION_EDIT_LOCKS,
     SET_COLLABORATION_SELF_ID,
+    SET_COLLABORATION_FOLLOWING,
     RESET_COLLABORATION,
     initialState as collaborationInitialState,
     openCollaborationModal,
@@ -140,6 +149,7 @@ export {
     setCollaborationExtensionRequests,
     setCollaborationEditLocks,
     setCollaborationSelfId,
+    setCollaborationFollowing,
     resetCollaboration
 };
 

@@ -142,6 +142,38 @@
     background: rgba(255, 80, 80, 0.12);
 }
 
+.memberActions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.memberAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    opacity: 0.65;
+}
+
+.memberAction:hover,
+.memberActionActive {
+    background: var(--ui-black-transparent);
+    opacity: 1;
+}
+
+.memberActionActive {
+    color: var(--looks-secondary);
+}
+
 .field {
     display: flex;
     flex-direction: column;

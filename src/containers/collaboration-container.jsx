@@ -3,8 +3,10 @@ import React from 'react';
 import {connect} from 'react-redux';
 
 import CollaborationModal from '../components/collaboration-modal/collaboration-modal.jsx';
+import CollaborationFollowing from '../components/collaboration-following/collaboration-following.jsx';
 import CollaborationService from '../lib/collaboration/index.js';
 import showToast from '../lib/toast';
+import {activateTab} from '../reducers/editor-tab';
 
 import {
     closeCollaborationModal,
@@ -15,6 +17,7 @@ import {
     setCollaborationEditLocks,
     setCollaborationError,
     setCollaborationExtensionRequests,
+    setCollaborationFollowing,
     setCollaborationPendingRequests,
     setCollaborationPrivacy,
     setCollaborationRoom,
@@ -46,6 +49,10 @@ class CollaborationContainer extends React.Component {
         this.handleDenyExtension = this.handleDenyExtension.bind(this);
         this.handleEditLocks = this.handleEditLocks.bind(this);
         this.handleGrantEditLock = this.handleGrantEditLock.bind(this);
+        this.handleJumpToUser = this.handleJumpToUser.bind(this);
+        this.handleToggleFollow = this.handleToggleFollow.bind(this);
+        this.handleStopFollowing = this.handleStopFollowing.bind(this);
+        this.handlePresenceActivity = this.handlePresenceActivity.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
@@ -81,6 +88,7 @@ class CollaborationContainer extends React.Component {
         this.service.on('extension-requests-updated', this.handleExtensionRequests);
         this.service.on('edit-locks-updated', this.handleEditLocks);
         this.service.on('edit-lock-denied', this.handleEditLocks);
+        this.service.on('presence-editing-changed', this.handlePresenceActivity);
         this.syncFromService();
         this.service.setActivity({tab: this.props.activeTabIndex});
     }
@@ -116,6 +124,7 @@ class CollaborationContainer extends React.Component {
         this.service.off('extension-requests-updated', this.handleExtensionRequests);
         this.service.off('edit-locks-updated', this.handleEditLocks);
         this.service.off('edit-lock-denied', this.handleEditLocks);
+        this.service.off('presence-editing-changed', this.handlePresenceActivity);
     }
 
     getUsersWithIdentity () {
@@ -237,6 +246,67 @@ class CollaborationContainer extends React.Component {
         this.service.grantEditLock(key, targetId);
     }
 
+    followActivity (activity, userId) {
+        if (!activity || !activity.targetId) return;
+        const vm = this.props.vm;
+        if (!vm) return;
+        if (!vm.editingTarget || vm.editingTarget.id !== activity.targetId) {
+            vm.setEditingTarget(activity.targetId);
+        }
+        this.props.onActivateTab(activity.tab || 0);
+        if (activity.tab === 0) {
+            setTimeout(() => this.service.centerOnUser(userId), 250);
+            return;
+        }
+        const target = vm.runtime.getTargetById(activity.targetId) || vm.editingTarget;
+        if (activity.tab === 1 && target && typeof activity.assetIndex === 'number') {
+            target.setCostume(activity.assetIndex);
+        }
+        if (typeof activity.assetIndex === 'number') {
+            this.service.focusAsset(activity.targetId, activity.tab, activity.assetIndex);
+        }
+        setTimeout(() => {
+            if (activity.tab === 1 && target && typeof activity.assetIndex === 'number') {
+                target.setCostume(activity.assetIndex);
+            }
+            this.service.focusAsset(activity.targetId, activity.tab, activity.assetIndex);
+        }, 250);
+    }
+
+    handleJumpToUser (userId) {
+        const activity = this.service.getRemoteActivity(userId);
+        this.followActivity(activity, userId);
+    }
+
+    handleToggleFollow (userId) {
+        if (this.props.followingUserId === userId) {
+            this.service.stopFollowing();
+            this.props.onSetFollowing(null);
+            this._lastFollowActivityKey = null;
+            return;
+        }
+        this.service.followUser(userId);
+        this.props.onSetFollowing(userId);
+        this._lastFollowActivityKey = null;
+        this.handleJumpToUser(userId);
+    }
+
+    handlePresenceActivity (payload) {
+        if (!this.props.followingUserId || payload.userId !== this.props.followingUserId) return;
+        const key = payload.activity ?
+            `${payload.activity.targetId}:${payload.activity.tab}:${payload.activity.assetIndex}` :
+            '';
+        if (key === this._lastFollowActivityKey) return;
+        this._lastFollowActivityKey = key;
+        this.followActivity(payload.activity, payload.userId);
+    }
+
+    handleStopFollowing () {
+        this.service.stopFollowing();
+        this.props.onSetFollowing(null);
+        this._lastFollowActivityKey = null;
+    }
+
     handlePrivacy (privacy) {
         if (!this.mounted) return;
         this.props.onSetPrivacy(privacy);
@@ -244,11 +314,19 @@ class CollaborationContainer extends React.Component {
 
     handleUsers () {
         if (!this.mounted) return;
-        this.props.onSetUsers(this.getUsersWithIdentity());
+        const users = this.getUsersWithIdentity();
+        this.props.onSetUsers(users);
+        if (this.props.followingUserId &&
+            !users.some(user => user.id === this.props.followingUserId)) {
+            this.service.stopFollowing();
+            this.props.onSetFollowing(null);
+            this._lastFollowActivityKey = null;
+        }
     }
 
     handleDisconnected () {
         if (!this.mounted) return;
+        this.service.stopFollowing();
         this.extensionSources.clear();
         this.knownExtensionRequestIds.clear();
         this.props.onReset();
@@ -346,36 +424,48 @@ class CollaborationContainer extends React.Component {
     }
 
     render () {
+        const followedUser = this.props.users.find(user => user.id === this.props.followingUserId);
         return (
-            <CollaborationModal
-                defaultUsername={this.props.username}
-                error={this.props.error}
-                errorCode={this.props.errorCode}
-                extensionRequests={this.props.extensionRequests}
-                editLocks={this.props.editLocks}
-                selfId={this.props.selfId}
-                isConnected={this.props.isConnected}
-                isConnecting={this.props.isConnecting}
-                isHost={this.props.isHost}
-                pendingRequests={this.props.pendingRequests}
-                privacy={this.props.privacy}
-                roomId={this.props.roomId}
-                users={this.props.users}
-                visible={this.props.visible}
-                waitingForApproval={this.props.waitingForApproval}
-                onApprove={this.handleApprove}
-                onApproveExtension={this.handleApproveExtension}
-                onChangePrivacy={this.handleChangePrivacy}
-                onClose={this.props.onClose}
-                onCreate={this.handleCreate}
-                onDeny={this.handleDeny}
-                onDenyExtension={this.handleDenyExtension}
-                onGrantEditLock={this.handleGrantEditLock}
-                onKick={this.handleKick}
-                onJoin={this.handleJoin}
-                onLeave={this.handleLeave}
-                onCancelWait={this.handleCancelWait}
-            />
+            <React.Fragment>
+                <CollaborationModal
+                    defaultUsername={this.props.username}
+                    error={this.props.error}
+                    errorCode={this.props.errorCode}
+                    extensionRequests={this.props.extensionRequests}
+                    editLocks={this.props.editLocks}
+                    selfId={this.props.selfId}
+                    followingUserId={this.props.followingUserId}
+                    isConnected={this.props.isConnected}
+                    isConnecting={this.props.isConnecting}
+                    isHost={this.props.isHost}
+                    pendingRequests={this.props.pendingRequests}
+                    privacy={this.props.privacy}
+                    roomId={this.props.roomId}
+                    users={this.props.users}
+                    visible={this.props.visible}
+                    waitingForApproval={this.props.waitingForApproval}
+                    onApprove={this.handleApprove}
+                    onApproveExtension={this.handleApproveExtension}
+                    onChangePrivacy={this.handleChangePrivacy}
+                    onClose={this.props.onClose}
+                    onCreate={this.handleCreate}
+                    onDeny={this.handleDeny}
+                    onDenyExtension={this.handleDenyExtension}
+                    onGrantEditLock={this.handleGrantEditLock}
+                    onJumpToUser={this.handleJumpToUser}
+                    onKick={this.handleKick}
+                    onToggleFollow={this.handleToggleFollow}
+                    onJoin={this.handleJoin}
+                    onLeave={this.handleLeave}
+                    onCancelWait={this.handleCancelWait}
+                />
+                {followedUser ? (
+                    <CollaborationFollowing
+                        username={followedUser.username}
+                        onStop={this.handleStopFollowing}
+                    />
+                ) : null}
+            </React.Fragment>
         );
     }
 }
@@ -393,6 +483,8 @@ CollaborationContainer.propTypes = {
     extensionRequests: PropTypes.array,
     editLocks: PropTypes.array,
     selfId: PropTypes.string,
+    followingUserId: PropTypes.string,
+    vm: PropTypes.object,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     errorCode: PropTypes.number,
@@ -410,6 +502,8 @@ CollaborationContainer.propTypes = {
     onSetExtensionRequests: PropTypes.func,
     onSetEditLocks: PropTypes.func,
     onSetSelfId: PropTypes.func,
+    onSetFollowing: PropTypes.func,
+    onActivateTab: PropTypes.func,
     onReset: PropTypes.func
 };
 
@@ -427,6 +521,8 @@ const mapStateToProps = state => {
         extensionRequests: collaboration.extensionRequests,
         editLocks: collaboration.editLocks,
         selfId: collaboration.selfId,
+        followingUserId: collaboration.followingUserId,
+        vm: state.scratchGui.vm,
         waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
         errorCode: collaboration.errorCode,
@@ -449,6 +545,8 @@ const mapDispatchToProps = dispatch => ({
     onSetExtensionRequests: requests => dispatch(setCollaborationExtensionRequests(requests)),
     onSetEditLocks: locks => dispatch(setCollaborationEditLocks(locks)),
     onSetSelfId: selfId => dispatch(setCollaborationSelfId(selfId)),
+    onSetFollowing: userId => dispatch(setCollaborationFollowing(userId)),
+    onActivateTab: tab => dispatch(activateTab(tab)),
     onReset: () => dispatch(resetCollaboration())
 });
 
