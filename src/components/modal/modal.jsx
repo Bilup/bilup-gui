@@ -105,7 +105,8 @@ class ModalComponent extends React.Component {
         if (this.props.id && !this.props.fullScreen) {
             const stored = readStoredState(this.props.id);
             this.offset = {x: stored.x, y: stored.y};
-            if (stored.width && stored.height && this.props.resizable) {
+            if (stored.width && stored.height && this.props.resizable &&
+                this.props.rememberSize !== false) {
                 this.size = {width: stored.width, height: stored.height};
             } else if (this.props.defaultWidth) {
                 this.size = {
@@ -722,6 +723,7 @@ ModalComponent.propTypes = {
     isRtl: PropTypes.bool,
     minHeight: PropTypes.number,
     minWidth: PropTypes.number,
+    rememberSize: PropTypes.bool,
     onHelp: PropTypes.func,
     onRequestClose: PropTypes.func,
     resizable: PropTypes.bool
@@ -731,6 +733,7 @@ ModalComponent.defaultProps = {
     draggable: true,
     minHeight: 200,
     minWidth: 320,
+    rememberSize: true,
     resizable: true
 };
 

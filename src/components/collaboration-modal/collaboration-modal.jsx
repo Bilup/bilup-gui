@@ -407,13 +407,17 @@ const CollaborationModal = props => {
 
     return (
         <Modal
-            className={styles.modalContent}
+            className={classNames(
+                styles.modalContent,
+                {[styles.joinContent]: !isConnected, [styles.connectedContent]: isConnected}
+            )}
             contentLabel={intl.formatMessage(messages.title)}
             id="collaborationWindow"
-            minHeight={360}
-            minWidth={480}
+            minHeight={240}
+            minWidth={420}
             onRequestClose={onClose}
-            resizable={false}
+            rememberSize={false}
+            resizable
         >
             <div className={styles.body}>
                 {isConnected ? (

@@ -2,11 +2,20 @@
     display: flex;
     flex-direction: column;
     width: 560px;
-    height: min(680px, calc(100vh - 140px));
+    min-height: 0;
     max-width: calc(100vw - 32px);
     overflow: hidden;
     background-color: var(--ui-modal-background);
     color: var(--text-primary);
+}
+
+.joinContent {
+    height: auto;
+    max-height: calc(100vh - 140px);
+}
+
+.connectedContent {
+    height: min(680px, calc(100vh - 140px));
 }
 
 .modalContent > div {

@@ -87,7 +87,8 @@ class CostumeTab extends React.Component {
             'handleCostumeUpload',
             'handleDrop',
             'setFileInput',
-            'handleFocusAsset'
+            'handleFocusAsset',
+            'handlePresenceActivity'
         ]);
         const {
             editingTarget,
@@ -132,15 +133,52 @@ class CostumeTab extends React.Component {
     componentDidMount () {
         this.reportActivity();
         CollaborationService.getInstance().on('focus-asset', this.handleFocusAsset);
+        CollaborationService.getInstance().on('presence-editing-changed', this.handlePresenceActivity);
     }
     componentWillUnmount () {
         CollaborationService.getInstance().off('focus-asset', this.handleFocusAsset);
+        CollaborationService.getInstance().off('presence-editing-changed', this.handlePresenceActivity);
     }
     handleFocusAsset ({targetId, tab, assetIndex}) {
         if (tab !== COSTUMES_TAB_INDEX || targetId !== this.props.editingTarget) return;
         if (typeof assetIndex === 'number') this.setState({selectedCostumeIndex: assetIndex});
     }
+    handlePresenceActivity ({userId, activity}) {
+        this.syncRemoteAsset(userId, activity);
+    }
+    syncFromRemoteLock () {
+        const prefix = `costume:${this.props.editingTarget}:`;
+        const owner = this.props.editLocks.find(lock =>
+            lock.ownerId !== this.props.collaborationSelfId &&
+            lock.key.startsWith(prefix));
+        if (!owner) return;
+        const activity = CollaborationService.getInstance().getRemoteActivity(owner.ownerId);
+        this.syncRemoteAsset(owner.ownerId, activity);
+    }
+    syncRemoteAsset (userId, activity) {
+        if (!activity || activity.tab !== COSTUMES_TAB_INDEX ||
+            activity.targetId !== this.props.editingTarget ||
+            typeof activity.assetIndex !== 'number' ||
+            !this.props.collaborationSelfId ||
+            userId === this.props.collaborationSelfId) {
+            return;
+        }
+        const prefix = `costume:${activity.targetId}:`;
+        const locks = this.props.editLocks;
+        if (locks.some(lock => lock.ownerId === this.props.collaborationSelfId &&
+            lock.key.startsWith(prefix))) {
+            return;
+        }
+        const anotherEditor = locks.some(lock => lock.ownerId !== this.props.collaborationSelfId &&
+            lock.key.startsWith(prefix));
+        if (!anotherEditor || activity.assetIndex === this.state.selectedCostumeIndex) return;
+        this._suppressActivityReport = true;
+        this.setState({selectedCostumeIndex: activity.assetIndex}, () => {
+            this._suppressActivityReport = false;
+        });
+    }
     componentDidUpdate (prevProps, prevState) {
+        if (prevProps.editLocks !== this.props.editLocks) this.syncFromRemoteLock();
         if (prevProps.editingTarget !== this.props.editingTarget ||
             prevState.selectedCostumeIndex !== this.state.selectedCostumeIndex ||
             (this.props.collaborationConnected && !prevProps.collaborationConnected)) {
@@ -148,6 +186,7 @@ class CostumeTab extends React.Component {
         }
     }
     reportActivity () {
+        if (this._suppressActivityReport) return;
         const {editingTarget, sprites, stage} = this.props;
         const target = editingTarget && sprites[editingTarget] ? sprites[editingTarget] : stage;
         if (!target) return;
