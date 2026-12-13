@@ -24,6 +24,28 @@ Notes:
 - `npm run build` / `npm ci` are no longer used; CI runs pnpm.
 - Only English and Simplified Chinese are shipped; see `src/lib/supported-locales.js`.
 
+## Collaboration server
+
+Live collaboration uses the separate `bilup-collab` WebSocket relay. For local
+development, start it from `E:\Bilup\bilup-collab` with `pnpm start`; the GUI
+defaults to `ws://127.0.0.1:8787/collab`.
+
+For a deployed build, define the endpoint before the GUI bundle loads:
+
+```html
+<script>
+    window.BILUP_COLLAB_URL = 'wss://collab.example.com/collab';
+    // Optional when the server was started with COLLAB_TOKEN.
+    window.BILUP_COLLAB_TOKEN = '';
+</script>
+```
+
+The collaboration session is host-authoritative: the host tab owns the project
+and sequences edits, while the WebSocket server only authenticates, keeps room
+membership, and relays frames. Closing the host tab closes the room. Importing
+or creating another project is disabled while connected; saving to the local
+computer remains enabled.
+
 ## License
 
 Bilup's modifications to Scratch, like the TurboWarp modifications this project is based on, are licensed under
