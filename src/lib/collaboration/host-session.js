@@ -7,6 +7,7 @@ import {
     makeOp,
     makeReject,
     makeCtrl,
+    PRESENCE,
     OP
 } from './protocol.js';
 
@@ -63,6 +64,7 @@ class HostSession extends Emitter {
         this.extensionRequests = new Map();
         this._extensionRequestsByPeer = new Map();
         this.editLocks = new Map();
+        this.presenceCache = new Map();
         this._extensionRequestCounter = 0;
         this._proposalQueues = new Map();
         this._clientOpCounter = 0;
@@ -161,7 +163,38 @@ class HostSession extends Emitter {
      */
     submitLocalPresence (envelope) {
         envelope.payload.userId = this.id;
+        this._rememberPresence(this.id, envelope);
         this.transport.broadcast(envelope);
+    }
+
+    _rememberPresence (peerId, envelope) {
+        if (envelope.type === PRESENCE.CURSOR_LEAVE) {
+            const cached = this.presenceCache.get(peerId);
+            if (cached) {
+                cached.delete(PRESENCE.CURSOR);
+                cached.delete(PRESENCE.CURSOR_CHAT);
+            }
+            return;
+        }
+        if (envelope.type !== PRESENCE.CURSOR &&
+            envelope.type !== PRESENCE.CURSOR_CHAT &&
+            envelope.type !== PRESENCE.EDITING_TARGET) {
+            return;
+        }
+        let cached = this.presenceCache.get(peerId);
+        if (!cached) {
+            cached = new Map();
+            this.presenceCache.set(peerId, cached);
+        }
+        cached.set(envelope.type, envelope);
+    }
+
+    _sendCachedPresence (peerId) {
+        for (const envelopes of this.presenceCache.values()) {
+            for (const envelope of envelopes.values()) {
+                this.transport.send(peerId, envelope);
+            }
+        }
     }
 
     approveJoinRequest (requesterId) {
@@ -435,6 +468,7 @@ class HostSession extends Emitter {
         this.transport.send(peerId, makeCtrl(CTRL.JOIN_APPROVED, {hostUsername: this.username}));
         this.transport.send(peerId, makeCtrl(CTRL.USERS_LIST, {users: this.getUsers()}));
         this.transport.send(peerId, makeCtrl(CTRL.EDIT_LOCK_STATE, {locks: this.getEditLocks()}));
+        this._sendCachedPresence(peerId);
         this.transport.broadcast(makeCtrl(CTRL.USER_JOINED, {user}), peerId);
         this.emit('user-joined', user);
         this._emitUsersUpdated();
@@ -520,6 +554,10 @@ class HostSession extends Emitter {
         this.editLocks.set(key, {ownerId: targetId, ownerName: target.username});
         this._broadcastEditLocks();
         return true;
+    }
+
+    _clearPeerPresence (peerId) {
+        this.presenceCache.delete(peerId);
     }
 
     _clearPeerEditLocks (peerId) {
@@ -653,6 +691,7 @@ class HostSession extends Emitter {
         if (!this.isClientApproved(peerId)) return;
         // Stamp the originator; never trust what the client wrote.
         envelope.payload.userId = peerId;
+        this._rememberPresence(peerId, envelope);
         this.transport.broadcast(envelope, peerId);
         this.emit('presence', peerId, envelope);
     }
@@ -685,6 +724,7 @@ class HostSession extends Emitter {
     _onPeerDisconnected (peerId) {
         this._clearPeerExtensionRequests(peerId);
         this._clearPeerEditLocks(peerId);
+        this._clearPeerPresence(peerId);
         const request = this.pendingJoinRequests.get(peerId);
         if (request) {
             this.pendingJoinRequests.delete(peerId);
@@ -700,6 +740,7 @@ class HostSession extends Emitter {
     _removeClient (peerId) {
         this._clearPeerExtensionRequests(peerId);
         this._clearPeerEditLocks(peerId);
+        this._clearPeerPresence(peerId);
         const user = this.users.get(peerId);
         if (!user) return;
         this.users.delete(peerId);

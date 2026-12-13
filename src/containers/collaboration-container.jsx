@@ -161,6 +161,10 @@ class CollaborationContainer extends React.Component {
         this.props.onSetSelfId(this.service.getCurrentUserId());
         this.handleExtensionRequests();
         if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
+        // Presence is suppressed before the session is connected, so publish the
+        // current location once admission completes. Without this, peers have no
+        // activity for a member who joined while already on the code tab.
+        this.service.setActivity({tab: this.props.activeTabIndex});
     }
 
     handleAwaiting () {
@@ -279,7 +283,13 @@ class CollaborationContainer extends React.Component {
             this.props.onSetFollowing(null);
             this._lastFollowActivityKey = null;
         }
-        const activity = this.service.getRemoteActivity(userId);
+        let activity = this.service.getRemoteActivity(userId);
+        if (!activity) {
+            const cursor = this.service.getRemoteCursor(userId);
+            if (cursor && cursor.targetId) {
+                activity = {targetId: cursor.targetId, tab: 0, assetIndex: 0};
+            }
+        }
         this.followActivity(activity, userId);
     }
 
@@ -291,7 +301,13 @@ class CollaborationContainer extends React.Component {
         this.service.followUser(userId);
         this.props.onSetFollowing(userId);
         this._lastFollowActivityKey = null;
-        const activity = this.service.getRemoteActivity(userId);
+        let activity = this.service.getRemoteActivity(userId);
+        if (!activity) {
+            const cursor = this.service.getRemoteCursor(userId);
+            if (cursor && cursor.targetId) {
+                activity = {targetId: cursor.targetId, tab: 0, assetIndex: 0};
+            }
+        }
         this.followActivity(activity, userId);
     }
 
@@ -325,6 +341,11 @@ class CollaborationContainer extends React.Component {
             this.service.stopFollowing();
             this.props.onSetFollowing(null);
             this._lastFollowActivityKey = null;
+        }
+        // Presence is live-only. Re-publish the host's location when someone
+        // joins so the newcomer can jump to or follow the host immediately.
+        if (this.service.isHost) {
+            this.service.setActivity({tab: this.props.activeTabIndex});
         }
     }
 
