@@ -73,10 +73,11 @@ class HostSnapshotService extends Emitter {
      * @param {Function} options.getProjectData Async () => ArrayBuffer of
      * the serialized project. Called once per transfer.
      */
-    constructor ({session, transport, getProjectData, getTargetIds, getExtensions}) {
+    constructor ({session, transport, getProjectData, getTargetIds, getExtensions, allowRemoteProjectPush = false}) {
         super();
         this.session = session;
         this.transport = transport;
+        this.allowRemoteProjectPush = allowRemoteProjectPush;
         this.getProjectData = getProjectData;
         // Optional () => [{id, name, isStage}] captured with the snapshot
         // so receivers can adopt our target ids (sb3 does not keep them).
@@ -96,11 +97,11 @@ class HostSnapshotService extends Emitter {
                 this._onAck(peerId, envelope.payload);
             } else if (envelope.type === SNAPSHOT.REQUEST) {
                 this.startTransfer(peerId);
-            } else if (envelope.type === SNAPSHOT.PUSH) {
+            } else if (this.allowRemoteProjectPush && envelope.type === SNAPSHOT.PUSH) {
                 this._onPushBegin(peerId, envelope.payload);
-            } else if (envelope.type === SNAPSHOT.CHUNK) {
+            } else if (this.allowRemoteProjectPush && envelope.type === SNAPSHOT.CHUNK) {
                 this._onPushChunk(peerId, envelope.payload);
-            } else if (envelope.type === SNAPSHOT.PUSH_COMPLETE) {
+            } else if (this.allowRemoteProjectPush && envelope.type === SNAPSHOT.PUSH_COMPLETE) {
                 this._onPushComplete(peerId, envelope.payload);
             }
         };

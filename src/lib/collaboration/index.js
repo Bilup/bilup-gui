@@ -141,9 +141,9 @@ class CollabService extends Emitter {
                 })),
             getExtensions: () => this._getLoadedExtensions()
         });
-        // A client pushed a whole-project replacement (it loaded a project
-        // locally); adopt it and re-snapshot every client.
-        this._snapshot.on('project-pushed', ({peerId, buffer}) => this._adoptPushedProject(peerId, buffer));
+        // Project replacement is host-only. Members may never push a whole
+        // project: that would let any approved guest replace the host document
+        // without approval and bypass the import lock.
         this._assets = new AssetChannel({
             isHost: true,
             session,
@@ -424,21 +424,12 @@ class CollabService extends Emitter {
      * must converge on the newly loaded project:
      *  - Host: its document already IS the new project, so every client
      *    re-onboards from a fresh snapshot.
-     *  - Member: push the project to the host, which adopts it and then
-     *    re-snapshots the room (including us, so ids and ordering match).
+     *  - Member: project loading is blocked while connected; never push a
+     *    replacement to the host.
      */
-    async _handleProjectLoaded () {
+    _handleProjectLoaded () {
         if (!this.isConnected || !this._session) return;
-        if (this.isHost) {
-            this._resyncAllClients();
-            return;
-        }
-        // Only act once onboarded: during onboarding the snapshot apply is
-        // what loaded the project, and capture is suppressed so this never
-        // fires anyway — this guard just makes the flow explicit.
-        if (this._approved && this._session.lastAppliedSeq !== null) {
-            await this._pushProjectToHost();
-        }
+        if (this.isHost) this._resyncAllClients();
     }
 
     /**
@@ -455,41 +446,6 @@ class CollabService extends Emitter {
             .forEach(peerId => {
                 this._transport.send(peerId, makeCtrl(CTRL.RESYNC_REQUIRED, {}));
             });
-    }
-
-    /**
-     * Member only: serialize our locally loaded project and push it to the
-     * host so it becomes the room's new document.
-     */
-    async _pushProjectToHost () {
-        if (!this._snapshot || typeof this._snapshot.pushProject !== 'function') return;
-        let buffer;
-        try {
-            buffer = await this.vm.saveProjectSb3('arraybuffer');
-        } catch (error) {
-            // eslint-disable-next-line no-console
-            console.warn('[Collab] Could not serialize the loaded project for sync:', error);
-            return;
-        }
-        this._snapshot.pushProject(buffer);
-    }
-
-    /**
-     * Host only: a client pushed a whole-project replacement. Load it as
-     * the new room document (capture suppressed), then re-snapshot every
-     * client — including the pusher — so the room converges.
-     * @param {string} peerId The client that pushed.
-     * @param {ArrayBuffer} buffer The serialized project.
-     */
-    async _adoptPushedProject (peerId, buffer) {
-        try {
-            await this._loadProjectSuppressed(buffer);
-        } catch (error) {
-            // eslint-disable-next-line no-console
-            console.warn('[Collab] Could not adopt pushed project:', error);
-            return;
-        }
-        this._resyncAllClients();
     }
 
     disconnect () {
