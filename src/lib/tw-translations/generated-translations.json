@@ -325,12 +325,17 @@
     "tw.collaboration.soundNumber": "声音 {index}",
     "tw.collaboration.editLockedByCostume": "{ownerName} 正在编辑这个造型",
     "tw.collaboration.editLockedBySound": "{ownerName} 正在编辑这个声音",
-    "tw.collaboration.editLockHint": "同一时间只允许一个人编辑造型或声音。可以请对方移交编辑权限，或者选择其他项目。",
+    "tw.collaboration.editLockHint": "你可以查看当前内容，但只有当前编辑者可以修改。可以请对方移交编辑权限。",
     "tw.collaboration.followMember": "跟随",
     "tw.collaboration.stopFollowing": "停止跟随",
     "tw.collaboration.followingUser": "正在跟随 {username}",
     "tw.collaboration.errors.banned": "你已被房主移出房间，暂时无法重新加入。",
     "tw.collaboration.sourceTruncated": "扩展源码过大，无法完整审阅，不能批准。",
-    "tw.collaboration.sourceRequired": "必须先成功加载完整源码，才能批准该扩展。"
+    "tw.collaboration.sourceRequired": "必须先成功加载完整源码，才能批准该扩展。",
+    "tw.collaboration.copyRoomCode": "复制房间码",
+    "tw.collaboration.copiedRoomCode": "房间码已复制",
+    "tw.collaboration.editOwnerCostume": "你正在编辑这个造型",
+    "tw.collaboration.editOwnerSound": "你正在编辑这个声音",
+    "tw.collaboration.giveEditingRightsTo": "交给 {username}"
   }
 }

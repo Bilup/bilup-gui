@@ -77,6 +77,30 @@
     letter-spacing: 0.08em;
 }
 
+.roomCodeLine {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.copyRoomButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.copyRoomButton:hover {
+    background: var(--ui-black-transparent);
+}
+
 .memberList {
     display: flex;
     flex-direction: column;

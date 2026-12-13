@@ -2,9 +2,10 @@ import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
-import {Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
+import {Copy, Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
 
 import Modal from '../../containers/modal.jsx';
+import showToast from '../../lib/toast';
 import {ERROR} from '../../lib/collaboration/error-codes.js';
 
 import styles from './collaboration-modal.css';
@@ -34,6 +35,16 @@ const messages = defineMessages({
         defaultMessage: 'Room code',
         description: 'Label for the collaboration room code input',
         id: 'tw.collaboration.roomCode'
+    },
+    copyRoomCode: {
+        defaultMessage: 'Copy room code',
+        description: 'Button that copies the collaboration room code',
+        id: 'tw.collaboration.copyRoomCode'
+    },
+    copiedRoomCode: {
+        defaultMessage: 'Room code copied',
+        description: 'Toast shown after copying the room code',
+        id: 'tw.collaboration.copiedRoomCode'
     },
     username: {
         defaultMessage: 'Your name',
@@ -385,6 +396,15 @@ const CollaborationModal = props => {
         );
     };
 
+    const copyRoomCode = async () => {
+        try {
+            await navigator.clipboard.writeText(roomId);
+            showToast({text: intl.formatMessage(messages.copiedRoomCode), duration: 2.5});
+        } catch (copyError) {
+            showToast({text: roomId, duration: 5});
+        }
+    };
+
     return (
         <Modal
             className={styles.modalContent}
@@ -403,7 +423,19 @@ const CollaborationModal = props => {
                                 <div className={styles.label}>
                                     {intl.formatMessage(messages.roomCode)}
                                 </div>
-                                <div className={styles.roomCode}>{roomId}</div>
+                                <div className={styles.roomCodeLine}>
+                                    <div className={styles.roomCode}>{roomId}</div>
+                                    <button
+                                        className={styles.copyRoomButton}
+                                        title={intl.formatMessage(messages.copyRoomCode)}
+                                        type="button"
+                                        // eslint-disable-next-line react/jsx-no-bind
+                                        onClick={copyRoomCode}
+                                    >
+                                        <Copy size={14} />
+                                        {intl.formatMessage(messages.copyRoomCode)}
+                                    </button>
+                                </div>
                             </div>
                         </div>
 

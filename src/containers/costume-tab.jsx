@@ -291,7 +291,10 @@ class CostumeTab extends React.Component {
         const target = vm.editingTarget.sprite;
         const lockKey = `costume:${vm.editingTarget.id}:${this.state.selectedCostumeIndex}`;
         const editLock = this.props.editLocks.find(lock => lock.key === lockKey);
-        const lockedByOther = editLock && editLock.ownerId !== this.props.collaborationSelfId;
+        const isOwner = Boolean(editLock &&
+            editLock.ownerId === this.props.collaborationSelfId);
+        const otherUsers = this.props.collaborationUsers
+            .filter(user => user.id !== this.props.collaborationSelfId);
 
         const addLibraryMessage = isStage ? messages.addLibraryBackdropMsg : messages.addLibraryCostumeMsg;
         const addFileMessage = isStage ? messages.addFileBackdropMsg : messages.addFileCostumeMsg;
@@ -351,10 +354,16 @@ class CostumeTab extends React.Component {
             >
                 {target.costumes ?
                     <div className={styles.editorWrapper}>
-                        {lockedByOther ? (
+                        {editLock ? (
                             <CollaborationEditLock
+                                isOwner={isOwner}
+                                otherUsers={otherUsers}
                                 ownerName={editLock.ownerName}
                                 resourceType="costume"
+                                // eslint-disable-next-line react/jsx-no-bind
+                                onGrant={userId => CollaborationService
+                                    .getInstance()
+                                    .grantEditLock(editLock.key, userId)}
                             />
                         ) : null}
                         <PaintEditorWrapper
@@ -373,6 +382,7 @@ CostumeTab.propTypes = {
     editingTarget: PropTypes.string,
     editLocks: PropTypes.array,
     collaborationSelfId: PropTypes.string,
+    collaborationUsers: PropTypes.array,
     collaborationConnected: PropTypes.bool,
     intl: intlShape,
     isRtl: PropTypes.bool,
@@ -406,6 +416,7 @@ const mapStateToProps = state => ({
     dragging: state.scratchGui.assetDrag.dragging,
     editLocks: state.scratchGui.collaboration.editLocks,
     collaborationSelfId: state.scratchGui.collaboration.selfId,
+    collaborationUsers: state.scratchGui.collaboration.users,
     collaborationConnected: state.scratchGui.collaboration.isConnected
 });
 

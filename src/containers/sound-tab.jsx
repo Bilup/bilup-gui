@@ -223,7 +223,10 @@ class SoundTab extends React.Component {
         const sprite = vm.editingTarget.sprite;
         const lockKey = `sound:${vm.editingTarget.id}:${this.state.selectedSoundIndex}`;
         const editLock = this.props.editLocks.find(lock => lock.key === lockKey);
-        const lockedByOther = editLock && editLock.ownerId !== this.props.collaborationSelfId;
+        const isOwner = Boolean(editLock &&
+            editLock.ownerId === this.props.collaborationSelfId);
+        const otherUsers = this.props.collaborationUsers
+            .filter(user => user.id !== this.props.collaborationSelfId);
 
         const sounds = sprite.sounds ? sprite.sounds.map(sound => (
             {
@@ -296,10 +299,16 @@ class SoundTab extends React.Component {
             >
                 {sprite.sounds && sprite.sounds[this.state.selectedSoundIndex] ? (
                     <div className={styles.editorWrapper}>
-                        {lockedByOther ? (
+                        {editLock ? (
                             <CollaborationEditLock
+                                isOwner={isOwner}
+                                otherUsers={otherUsers}
                                 ownerName={editLock.ownerName}
                                 resourceType="sound"
+                                // eslint-disable-next-line react/jsx-no-bind
+                                onGrant={userId => CollaborationService
+                                    .getInstance()
+                                    .grantEditLock(editLock.key, userId)}
                             />
                         ) : null}
                         {isSupported ? (
@@ -331,6 +340,7 @@ SoundTab.propTypes = {
     editingTarget: PropTypes.string,
     editLocks: PropTypes.array,
     collaborationSelfId: PropTypes.string,
+    collaborationUsers: PropTypes.array,
     collaborationConnected: PropTypes.bool,
     intl: intlShape,
     isRtl: PropTypes.bool,
@@ -366,6 +376,7 @@ const mapStateToProps = state => ({
     soundRecorderVisible: state.scratchGui.modals.soundRecorder,
     editLocks: state.scratchGui.collaboration.editLocks,
     collaborationSelfId: state.scratchGui.collaboration.selfId,
+    collaborationUsers: state.scratchGui.collaboration.users,
     collaborationConnected: state.scratchGui.collaboration.isConnected
 });
 
