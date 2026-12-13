@@ -127,6 +127,21 @@
     text-transform: uppercase;
 }
 
+.kickButton {
+    padding: 2px 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #ff6b6b;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.kickButton:hover {
+    background: rgba(255, 80, 80, 0.12);
+}
+
 .field {
     display: flex;
     flex-direction: column;
@@ -307,4 +322,51 @@
 .waitingTitle {
     font-size: 1rem;
     font-weight: 700;
+}
+
+.extensionRequest {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ui-black-transparent);
+}
+
+.extensionRequest:first-of-type {
+    border-top: none;
+}
+
+.extensionHeader {
+    font-size: 0.8rem;
+}
+
+.extensionId {
+    display: block;
+    max-height: 36px;
+    overflow: auto;
+    color: var(--text-primary);
+    font-size: 0.7rem;
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+}
+
+.extensionSource {
+    max-height: 180px;
+    margin: 0;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 6px;
+    background: var(--ui-modal-background);
+    color: var(--text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.extensionError {
+    color: #ff6b6b;
+    font-size: 0.72rem;
 }

@@ -157,13 +157,16 @@ class CollabService extends Emitter {
             'join-request-received': 'join-request-received',
             'join-request-cancelled': 'join-request-cancelled',
             'room-privacy-changed': 'room-privacy-changed',
+            'extension-request': 'extension-request',
+            'extension-requests-updated': 'extension-requests-updated',
             'session-ready': 'session-ready'
         });
         session.on('op-applied', () => this._projectChanged());
 
         this._transport.on('fatal', ({error}) => {
             this.emit('connection-failed', {
-                error: error && error.message ? error.message : String(error)
+                error: error && error.message ? error.message : String(error),
+                code: error && typeof error.collabCode === 'number' ? error.collabCode : null
             });
             this.disconnect();
         });
@@ -624,6 +627,21 @@ class CollabService extends Emitter {
             return this._session.getPendingJoinRequests();
         }
         return [];
+    }
+
+    getExtensionRequests () {
+        if (this._session && this.isHost) return this._session.getExtensionRequests();
+        return [];
+    }
+
+    approveExtensionRequest (requestId) {
+        if (this._session && this.isHost) return this._session.approveExtensionRequest(requestId);
+        return false;
+    }
+
+    denyExtensionRequest (requestId, reason) {
+        if (this._session && this.isHost) return this._session.denyExtensionRequest(requestId, reason);
+        return false;
     }
 
     // ----- Host controls -----

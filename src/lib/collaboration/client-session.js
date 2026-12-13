@@ -584,7 +584,8 @@ class ClientSession extends Emitter {
 
     _onFatal ({error}) {
         this.emit('connection-failed', {
-            error: error && error.message ? error.message : String(error)
+            error: error && error.message ? error.message : String(error),
+            code: error && typeof error.collabCode === 'number' ? error.collabCode : null
         });
     }
 }

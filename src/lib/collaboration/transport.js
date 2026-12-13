@@ -328,9 +328,9 @@ class Transport extends Emitter {
         return this._sendFrame(frame);
     }
 
-    closeConnection () {
-        // The server does not expose a remote-close primitive. Kicks travel as
-        // a CTRL.KICK message and the affected client closes itself.
+    closeConnection (peerId) {
+        if (!this.isHost) return;
+        this._sendFrame({type: 'close-peer', peerId});
     }
 
     abortReconnect () {

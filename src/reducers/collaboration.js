@@ -8,6 +8,7 @@ const SET_COLLABORATION_ROOM = 'scratch-gui/collaboration/SET_COLLABORATION_ROOM
 const SET_COLLABORATION_PRIVACY = 'scratch-gui/collaboration/SET_COLLABORATION_PRIVACY';
 const SET_COLLABORATION_WAITING = 'scratch-gui/collaboration/SET_COLLABORATION_WAITING';
 const SET_COLLABORATION_PENDING_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_PENDING_REQUESTS';
+const SET_COLLABORATION_EXTENSION_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_EXTENSION_REQUESTS';
 const RESET_COLLABORATION = 'scratch-gui/collaboration/RESET_COLLABORATION';
 
 const initialState = {
@@ -18,15 +19,17 @@ const initialState = {
     roomId: null,
     users: [],
     error: null,
+    errorCode: null,
     privacy: 'public',
     waitingForApproval: false,
-    pendingRequests: []
+    pendingRequests: [],
+    extensionRequests: []
 };
 
 const reducer = (state = initialState, action) => {
     switch (action.type) {
     case OPEN_COLLABORATION_MODAL:
-        return Object.assign({}, state, {modalVisible: true, error: null});
+        return Object.assign({}, state, {modalVisible: true, error: null, errorCode: null});
     case CLOSE_COLLABORATION_MODAL:
         return Object.assign({}, state, {modalVisible: false});
     case SET_COLLABORATION_CONNECTING:
@@ -40,12 +43,17 @@ const reducer = (state = initialState, action) => {
             isConnecting: false,
             isHost: action.connected ? action.isHost : false,
             waitingForApproval: action.connected ? false : state.waitingForApproval,
-            error: action.connected ? null : state.error
+            error: action.connected ? null : state.error,
+            errorCode: action.connected ? null : state.errorCode
         });
     case SET_COLLABORATION_USERS:
         return Object.assign({}, state, {users: action.users || []});
     case SET_COLLABORATION_ERROR:
-        return Object.assign({}, state, {error: action.error, isConnecting: false});
+        return Object.assign({}, state, {
+            error: action.error,
+            errorCode: typeof action.code === 'number' ? action.code : null,
+            isConnecting: false
+        });
     case SET_COLLABORATION_ROOM:
         return Object.assign({}, state, {roomId: action.roomId});
     case SET_COLLABORATION_PRIVACY:
@@ -54,6 +62,8 @@ const reducer = (state = initialState, action) => {
         return Object.assign({}, state, {waitingForApproval: Boolean(action.waiting)});
     case SET_COLLABORATION_PENDING_REQUESTS:
         return Object.assign({}, state, {pendingRequests: action.requests || []});
+    case SET_COLLABORATION_EXTENSION_REQUESTS:
+        return Object.assign({}, state, {extensionRequests: action.requests || []});
     case RESET_COLLABORATION:
         return Object.assign({}, initialState, {modalVisible: state.modalVisible});
     default:
@@ -73,12 +83,20 @@ const setCollaborationConnected = (connected, isHost = false) => ({
     isHost
 });
 const setCollaborationUsers = users => ({type: SET_COLLABORATION_USERS, users});
-const setCollaborationError = error => ({type: SET_COLLABORATION_ERROR, error});
+const setCollaborationError = (error, code = null) => ({
+    type: SET_COLLABORATION_ERROR,
+    error,
+    code
+});
 const setCollaborationRoom = roomId => ({type: SET_COLLABORATION_ROOM, roomId});
 const setCollaborationPrivacy = privacy => ({type: SET_COLLABORATION_PRIVACY, privacy});
 const setCollaborationWaiting = waiting => ({type: SET_COLLABORATION_WAITING, waiting});
 const setCollaborationPendingRequests = requests => ({
     type: SET_COLLABORATION_PENDING_REQUESTS,
+    requests
+});
+const setCollaborationExtensionRequests = requests => ({
+    type: SET_COLLABORATION_EXTENSION_REQUESTS,
     requests
 });
 const resetCollaboration = () => ({type: RESET_COLLABORATION});
@@ -94,6 +112,7 @@ export {
     SET_COLLABORATION_PRIVACY,
     SET_COLLABORATION_WAITING,
     SET_COLLABORATION_PENDING_REQUESTS,
+    SET_COLLABORATION_EXTENSION_REQUESTS,
     RESET_COLLABORATION,
     initialState as collaborationInitialState,
     openCollaborationModal,
@@ -106,6 +125,7 @@ export {
     setCollaborationPrivacy,
     setCollaborationWaiting,
     setCollaborationPendingRequests,
+    setCollaborationExtensionRequests,
     resetCollaboration
 };
 

@@ -13,6 +13,7 @@ import {
     setCollaborationConnected,
     setCollaborationConnecting,
     setCollaborationError,
+    setCollaborationExtensionRequests,
     setCollaborationPendingRequests,
     setCollaborationPrivacy,
     setCollaborationRoom,
@@ -26,6 +27,7 @@ class CollaborationContainer extends React.Component {
         this.service = CollaborationService.getInstance();
         this.mounted = true;
         this.initialRoomCode = new URLSearchParams(window.location.search).get('room') || '';
+        this.extensionSources = new Map();
 
         this.handleConnected = this.handleConnected.bind(this);
         this.handleDisconnected = this.handleDisconnected.bind(this);
@@ -37,9 +39,13 @@ class CollaborationContainer extends React.Component {
         this.handleAwaiting = this.handleAwaiting.bind(this);
         this.handleJoinRequest = this.handleJoinRequest.bind(this);
         this.handleJoinRequestCancelled = this.handleJoinRequestCancelled.bind(this);
+        this.handleExtensionRequests = this.handleExtensionRequests.bind(this);
+        this.handleApproveExtension = this.handleApproveExtension.bind(this);
+        this.handleDenyExtension = this.handleDenyExtension.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
+        this.handleKick = this.handleKick.bind(this);
         this.handleCancelWait = this.handleCancelWait.bind(this);
         this.handleChangePrivacy = this.handleChangePrivacy.bind(this);
         this.handleCreate = this.handleCreate.bind(this);
@@ -67,6 +73,8 @@ class CollaborationContainer extends React.Component {
         this.service.on('join-request-received', this.handleJoinRequest);
         this.service.on('join-request-cancelled', this.handleJoinRequestCancelled);
         this.service.on('room-privacy-changed', this.handlePrivacy);
+        this.service.on('extension-request', this.handleExtensionRequests);
+        this.service.on('extension-requests-updated', this.handleExtensionRequests);
         this.syncFromService();
         if (this.initialRoomCode) this.props.onOpen();
     }
@@ -92,6 +100,8 @@ class CollaborationContainer extends React.Component {
         this.service.off('join-request-received', this.handleJoinRequest);
         this.service.off('join-request-cancelled', this.handleJoinRequestCancelled);
         this.service.off('room-privacy-changed', this.handlePrivacy);
+        this.service.off('extension-request', this.handleExtensionRequests);
+        this.service.off('extension-requests-updated', this.handleExtensionRequests);
     }
 
     getUsersWithIdentity () {
@@ -122,6 +132,7 @@ class CollaborationContainer extends React.Component {
         this.props.onSetUsers(this.getUsersWithIdentity());
         this.props.onSetWaiting(false);
         this.props.onSetPending([]);
+        this.handleExtensionRequests();
         if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
     }
 
@@ -141,6 +152,58 @@ class CollaborationContainer extends React.Component {
         this.props.onSetPending(this.service.getPendingJoinRequests());
     }
 
+    publishExtensionRequests () {
+        const requests = this.service.getExtensionRequests().map(request => Object.assign(
+            {},
+            request,
+            this.extensionSources.get(request.id) || {}
+        ));
+        this.props.onSetExtensionRequests(requests);
+    }
+
+    handleExtensionRequests () {
+        if (!this.mounted) return;
+        this.publishExtensionRequests();
+        for (const request of this.service.getExtensionRequests()) {
+            if (!request.custom || this.extensionSources.has(request.id)) continue;
+            this.extensionSources.set(request.id, {sourceLoading: true, source: null, sourceError: null});
+            this.publishExtensionRequests();
+            fetch(request.extensionId)
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.text();
+                })
+                .then(source => {
+                    this.extensionSources.set(request.id, {
+                        source: source.slice(0, 500000),
+                        sourceLoading: false,
+                        sourceError: null
+                    });
+                    this.publishExtensionRequests();
+                })
+                .catch(error => {
+                    this.extensionSources.set(request.id, {
+                        source: null,
+                        sourceLoading: false,
+                        sourceError: error.message
+                    });
+                    this.publishExtensionRequests();
+                });
+        }
+    }
+
+    handleApproveExtension (requestId) {
+        this.service.approveExtensionRequest(requestId);
+        this.extensionSources.delete(requestId);
+        this.handleExtensionRequests();
+    }
+
+    handleDenyExtension (requestId) {
+        this.service.denyExtensionRequest(requestId);
+        this.extensionSources.delete(requestId);
+        this.handleExtensionRequests();
+    }
+
     handlePrivacy (privacy) {
         if (!this.mounted) return;
         this.props.onSetPrivacy(privacy);
@@ -153,14 +216,20 @@ class CollaborationContainer extends React.Component {
 
     handleDisconnected () {
         if (!this.mounted) return;
+        this.extensionSources.clear();
         this.props.onReset();
     }
 
     handleError (payload) {
         if (!this.mounted) return;
         const error = payload && payload.error ? payload.error : payload;
+        const code = payload && typeof payload.code === 'number' ? payload.code : null;
+        this.extensionSources.clear();
         this.props.onReset();
-        this.props.onSetError(error && error.message ? error.message : String(error || 'Connection failed'));
+        this.props.onSetError(
+            error && error.message ? error.message : String(error || 'Connection failed'),
+            code
+        );
     }
 
     handleKicked (payload) {
@@ -202,6 +271,10 @@ class CollaborationContainer extends React.Component {
         this.props.onSetPending(this.service.getPendingJoinRequests());
     }
 
+    handleKick (userId) {
+        this.service.kickUser(userId);
+    }
+
     handleCancelWait () {
         this.service.cancelJoinRequest();
         this.props.onReset();
@@ -226,7 +299,10 @@ class CollaborationContainer extends React.Component {
                 this.props.onSetWaiting(true);
             }
         } catch (error) {
-            this.props.onSetError(error && error.message ? error.message : String(error));
+            this.props.onSetError(
+                error && error.message ? error.message : String(error),
+                error && typeof error.collabCode === 'number' ? error.collabCode : null
+            );
         }
     }
 
@@ -240,6 +316,8 @@ class CollaborationContainer extends React.Component {
             <CollaborationModal
                 defaultUsername={this.props.username}
                 error={this.props.error}
+                errorCode={this.props.errorCode}
+                extensionRequests={this.props.extensionRequests}
                 isConnected={this.props.isConnected}
                 isConnecting={this.props.isConnecting}
                 isHost={this.props.isHost}
@@ -251,10 +329,13 @@ class CollaborationContainer extends React.Component {
                 visible={this.props.visible}
                 waitingForApproval={this.props.waitingForApproval}
                 onApprove={this.handleApprove}
+                onApproveExtension={this.handleApproveExtension}
                 onChangePrivacy={this.handleChangePrivacy}
                 onClose={this.props.onClose}
                 onCreate={this.handleCreate}
                 onDeny={this.handleDeny}
+                onDenyExtension={this.handleDenyExtension}
+                onKick={this.handleKick}
                 onJoin={this.handleJoin}
                 onLeave={this.handleLeave}
                 onCancelWait={this.handleCancelWait}
@@ -273,8 +354,10 @@ CollaborationContainer.propTypes = {
     users: PropTypes.array,
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,
+    extensionRequests: PropTypes.array,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
+    errorCode: PropTypes.number,
     onClose: PropTypes.func,
     onOpen: PropTypes.func,
     onSetConnecting: PropTypes.func,
@@ -285,6 +368,7 @@ CollaborationContainer.propTypes = {
     onSetPrivacy: PropTypes.func,
     onSetWaiting: PropTypes.func,
     onSetPending: PropTypes.func,
+    onSetExtensionRequests: PropTypes.func,
     onReset: PropTypes.func
 };
 
@@ -299,8 +383,10 @@ const mapStateToProps = state => {
         users: collaboration.users,
         privacy: collaboration.privacy,
         pendingRequests: collaboration.pendingRequests,
+        extensionRequests: collaboration.extensionRequests,
         waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
+        errorCode: collaboration.errorCode,
         username: state.scratchGui.tw && state.scratchGui.tw.username
     };
 };
@@ -316,6 +402,7 @@ const mapDispatchToProps = dispatch => ({
     onSetPrivacy: privacy => dispatch(setCollaborationPrivacy(privacy)),
     onSetWaiting: waiting => dispatch(setCollaborationWaiting(waiting)),
     onSetPending: requests => dispatch(setCollaborationPendingRequests(requests)),
+    onSetExtensionRequests: requests => dispatch(setCollaborationExtensionRequests(requests)),
     onReset: () => dispatch(resetCollaboration())
 });
 

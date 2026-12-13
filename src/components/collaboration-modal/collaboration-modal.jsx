@@ -6,6 +6,7 @@ import {Copy, LogIn, LogOut, Plus} from 'lucide-react';
 
 import Modal from '../../containers/modal.jsx';
 import showToast from '../../lib/toast';
+import {ERROR} from '../../lib/collaboration/error-codes.js';
 
 import styles from './collaboration-modal.css';
 
@@ -65,6 +66,31 @@ const messages = defineMessages({
         description: 'Tooltip explaining the IP shown for a guest without a trusted Bilup account',
         id: 'tw.collaboration.ipHint'
     },
+    extensionRequests: {
+        defaultMessage: 'Extension requests',
+        description: 'Heading above pending collaboration extension requests',
+        id: 'tw.collaboration.extensionRequests'
+    },
+    extensionWantsToLoad: {
+        defaultMessage: 'wants to load an extension',
+        description: 'Text next to a collaborator requesting an extension',
+        id: 'tw.collaboration.extensionWantsToLoad'
+    },
+    builtInExtension: {
+        defaultMessage: 'Built-in extension',
+        description: 'Label for a built-in extension approval request',
+        id: 'tw.collaboration.builtInExtension'
+    },
+    loadingSource: {
+        defaultMessage: 'Loading source code…',
+        description: 'Status while fetching a custom extension source',
+        id: 'tw.collaboration.loadingSource'
+    },
+    sourceUnavailable: {
+        defaultMessage: 'Could not load the extension source code.',
+        description: 'Error shown when custom extension source cannot be fetched',
+        id: 'tw.collaboration.sourceUnavailable'
+    },
     connecting: {
         defaultMessage: 'Connecting…',
         description: 'Status shown while connecting to a collaboration room',
@@ -115,6 +141,11 @@ const messages = defineMessages({
         description: 'Button that denies a collaboration join request',
         id: 'tw.collaboration.deny'
     },
+    kick: {
+        defaultMessage: 'Remove',
+        description: 'Button that removes a member from the collaboration room',
+        id: 'tw.collaboration.kick'
+    },
     waitingTitle: {
         defaultMessage: 'Waiting for the host',
         description: 'Title shown while waiting for a private room host to approve a join',
@@ -131,6 +162,117 @@ const messages = defineMessages({
         id: 'tw.collaboration.cancel'
     }
 });
+
+const errorMessages = defineMessages({
+    badFrame: {
+        defaultMessage: 'The collaboration server sent an invalid response.',
+        id: 'tw.collaboration.errors.badFrame'
+    },
+    badJson: {
+        defaultMessage: 'The collaboration server sent malformed data.',
+        id: 'tw.collaboration.errors.badJson'
+    },
+    unknownType: {
+        defaultMessage: 'The collaboration server does not understand this request.',
+        id: 'tw.collaboration.errors.unknownType'
+    },
+    invalidUser: {
+        defaultMessage: 'Choose a name between 1 and 60 characters.',
+        id: 'tw.collaboration.errors.invalidUser'
+    },
+    unauthorized: {
+        defaultMessage: 'This collaboration server requires authorization.',
+        id: 'tw.collaboration.errors.unauthorized'
+    },
+    alreadyInRoom: {
+        defaultMessage: 'This connection is already in a collaboration room.',
+        id: 'tw.collaboration.errors.alreadyInRoom'
+    },
+    invalidRoom: {
+        defaultMessage: 'Room codes must be 3-32 letters, numbers, _ or -.',
+        id: 'tw.collaboration.errors.invalidRoom'
+    },
+    roomExists: {
+        defaultMessage: 'That room is already being hosted.',
+        id: 'tw.collaboration.errors.roomExists'
+    },
+    roomNotFound: {
+        defaultMessage: 'That collaboration room does not exist.',
+        id: 'tw.collaboration.errors.roomNotFound'
+    },
+    roomFull: {
+        defaultMessage: 'That collaboration room is full.',
+        id: 'tw.collaboration.errors.roomFull'
+    },
+    serverFull: {
+        defaultMessage: 'The collaboration server is full right now.',
+        id: 'tw.collaboration.errors.serverFull'
+    },
+    usernameTaken: {
+        defaultMessage: 'That username is already in use in this room.',
+        id: 'tw.collaboration.errors.usernameTaken'
+    },
+    badRelay: {
+        defaultMessage: 'The collaboration server rejected a message.',
+        id: 'tw.collaboration.errors.badRelay'
+    },
+    notInRoom: {
+        defaultMessage: 'Join a collaboration room first.',
+        id: 'tw.collaboration.errors.notInRoom'
+    },
+    peerNotFound: {
+        defaultMessage: 'That collaborator has already left the room.',
+        id: 'tw.collaboration.errors.peerNotFound'
+    },
+    forbidden: {
+        defaultMessage: 'The collaboration server denied that action.',
+        id: 'tw.collaboration.errors.forbidden'
+    },
+    hostLeft: {
+        defaultMessage: 'The room host has left.',
+        id: 'tw.collaboration.errors.hostLeft'
+    },
+    frameTooLarge: {
+        defaultMessage: 'A collaboration message was too large.',
+        id: 'tw.collaboration.errors.frameTooLarge'
+    },
+    rateLimited: {
+        defaultMessage: 'You are sending collaboration updates too quickly.',
+        id: 'tw.collaboration.errors.rateLimited'
+    },
+    incompatibleProtocol: {
+        defaultMessage: 'This room is running a different collaboration protocol.',
+        id: 'tw.collaboration.errors.incompatibleProtocol'
+    },
+    unknown: {
+        defaultMessage: 'Collaboration failed.',
+        id: 'tw.collaboration.errors.unknown'
+    }
+});
+
+const errorMessageByCode = {
+    [ERROR.BAD_FRAME]: errorMessages.badFrame,
+    [ERROR.BAD_JSON]: errorMessages.badJson,
+    [ERROR.UNKNOWN_TYPE]: errorMessages.unknownType,
+    [ERROR.INVALID_USER]: errorMessages.invalidUser,
+    [ERROR.UNAUTHORIZED]: errorMessages.unauthorized,
+    [ERROR.ALREADY_IN_ROOM]: errorMessages.alreadyInRoom,
+    [ERROR.INVALID_ROOM]: errorMessages.invalidRoom,
+    [ERROR.ROOM_EXISTS]: errorMessages.roomExists,
+    [ERROR.ROOM_NOT_FOUND]: errorMessages.roomNotFound,
+    [ERROR.ROOM_FULL]: errorMessages.roomFull,
+    [ERROR.SERVER_FULL]: errorMessages.serverFull,
+    [ERROR.USERNAME_TAKEN]: errorMessages.usernameTaken,
+    [ERROR.BAD_RELAY]: errorMessages.badRelay,
+    [ERROR.NOT_IN_ROOM]: errorMessages.notInRoom,
+    [ERROR.PEER_NOT_FOUND]: errorMessages.peerNotFound,
+    [ERROR.FORBIDDEN]: errorMessages.forbidden,
+    [ERROR.HOST_LEFT]: errorMessages.hostLeft,
+    [ERROR.FRAME_TOO_LARGE]: errorMessages.frameTooLarge,
+    [ERROR.RATE_LIMITED]: errorMessages.rateLimited,
+    [ERROR.INCOMPATIBLE_PROTOCOL]: errorMessages.incompatibleProtocol,
+    [ERROR.UNKNOWN]: errorMessages.unknown
+};
 
 const initials = name => (name || '?').trim()
     .charAt(0)
@@ -159,16 +301,21 @@ const CollaborationModal = props => {
         roomId,
         users,
         error,
+        errorCode,
         defaultUsername,
         initialRoomCode,
         privacy,
         pendingRequests,
+        extensionRequests,
         waitingForApproval,
         onApprove,
+        onApproveExtension,
         onChangePrivacy,
         onClose,
         onCreate,
         onDeny,
+        onDenyExtension,
+        onKick,
         onJoin,
         onLeave,
         onCancelWait
@@ -296,6 +443,66 @@ const CollaborationModal = props => {
                                 ))}
                             </div>
                         )}
+                        {isHost && extensionRequests.length > 0 && (
+                            <div className={styles.requests}>
+                                <div className={styles.label}>
+                                    {intl.formatMessage(messages.extensionRequests)}
+                                </div>
+                                {extensionRequests.map(request => (
+                                    <div
+                                        className={styles.extensionRequest}
+                                        key={request.id}
+                                    >
+                                        <div className={styles.extensionHeader}>
+                                            <strong>{request.username}</strong>
+                                            {' '}
+                                            {intl.formatMessage(messages.extensionWantsToLoad)}
+                                        </div>
+                                        <code className={styles.extensionId}>
+                                            {request.extensionId}
+                                        </code>
+                                        {request.custom ? (
+                                            request.sourceLoading ? (
+                                                <div className={styles.hint}>
+                                                    {intl.formatMessage(messages.loadingSource)}
+                                                </div>
+                                            ) : request.source ? (
+                                                <pre className={styles.extensionSource}>
+                                                    {request.source}
+                                                </pre>
+                                            ) : (
+                                                <div className={styles.extensionError}>
+                                                    {intl.formatMessage(messages.sourceUnavailable)}
+                                                    {request.sourceError ? ` (${request.sourceError})` : ''}
+                                                </div>
+                                            )
+                                        ) : (
+                                            <div className={styles.hint}>
+                                                {intl.formatMessage(messages.builtInExtension)}
+                                            </div>
+                                        )}
+                                        <div className={styles.request}>
+                                            <button
+                                                className={styles.approveButton}
+                                                type="button"
+                                                // eslint-disable-next-line react/jsx-no-bind
+                                                onClick={() => onApproveExtension(request.id)}
+                                            >
+                                                {intl.formatMessage(messages.approve)}
+                                            </button>
+                                            <button
+                                                className={styles.denyButton}
+                                                type="button"
+                                                // eslint-disable-next-line react/jsx-no-bind
+                                                onClick={() => onDenyExtension(request.id)}
+                                            >
+                                                {intl.formatMessage(messages.deny)}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                         <ul className={styles.memberList}>
                             {users.map(user => (
                                 <li
@@ -321,6 +528,16 @@ const CollaborationModal = props => {
                                         <span className={styles.hostBadge}>
                                             {intl.formatMessage(messages.host)}
                                         </span>
+                                    )}
+                                    {isHost && !user.isHost && (
+                                        <button
+                                            className={styles.kickButton}
+                                            type="button"
+                                            // eslint-disable-next-line react/jsx-no-bind
+                                            onClick={() => onKick(user.id)}
+                                        >
+                                            {intl.formatMessage(messages.kick)}
+                                        </button>
                                     )}
                                 </li>
                             ))}
@@ -450,7 +667,9 @@ const CollaborationModal = props => {
                 )}
                 {error && (
                     <div className={styles.error}>
-                        {intl.formatMessage(messages.error)} {error}
+                        {errorMessageByCode[errorCode] ?
+                            intl.formatMessage(errorMessageByCode[errorCode]) :
+                            `${intl.formatMessage(messages.error)} ${error}`}
                     </div>
                 )}
                 {isHost && isConnected && (
@@ -486,15 +705,20 @@ CollaborationModal.propTypes = {
     })),
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,
+    extensionRequests: PropTypes.array,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
+    errorCode: PropTypes.number,
     defaultUsername: PropTypes.string,
     initialRoomCode: PropTypes.string,
     onApprove: PropTypes.func,
+    onApproveExtension: PropTypes.func,
     onChangePrivacy: PropTypes.func,
     onClose: PropTypes.func,
     onCreate: PropTypes.func,
     onDeny: PropTypes.func,
+    onDenyExtension: PropTypes.func,
+    onKick: PropTypes.func,
     onJoin: PropTypes.func,
     onLeave: PropTypes.func,
     onCancelWait: PropTypes.func
@@ -508,6 +732,7 @@ CollaborationModal.defaultProps = {
     users: [],
     privacy: 'public',
     pendingRequests: [],
+    extensionRequests: [],
     waitingForApproval: false
 };
 

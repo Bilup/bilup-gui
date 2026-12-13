@@ -6,7 +6,8 @@ import {
     SNAPSHOT,
     makeOp,
     makeReject,
-    makeCtrl
+    makeCtrl,
+    OP
 } from './protocol.js';
 
 const OP_LOG_SIZE = 512;
@@ -59,6 +60,10 @@ class HostSession extends Emitter {
         this.users = new Map();
         this.pendingJoinRequests = new Map();
         this.pendingSyncs = new Set();
+        this.extensionRequests = new Map();
+        this._extensionRequestsByPeer = new Map();
+        this._extensionRequestCounter = 0;
+        this._proposalQueues = new Map();
         this._clientOpCounter = 0;
         this._started = false;
         // peerId -> expiry timestamp, for peers kicked by the host.
@@ -104,6 +109,9 @@ class HostSession extends Emitter {
         this.users.clear();
         this.pendingJoinRequests.clear();
         this.pendingSyncs.clear();
+        this.extensionRequests.clear();
+        this._extensionRequestsByPeer.clear();
+        this._proposalQueues.clear();
         this._bannedPeers.clear();
         this.removeAllListeners();
     }
@@ -429,8 +437,42 @@ class HostSession extends Emitter {
         this.emit('snapshot-needed', {peerId});
     }
 
-    _onPropose (peerId, envelope) {
-        if (!this.isClientApproved(peerId)) return;
+    getExtensionRequests () {
+        return Array.from(this.extensionRequests.values()).map(request => ({
+            id: request.id,
+            peerId: request.peerId,
+            username: request.username,
+            extensionId: request.extensionId,
+            custom: request.custom
+        }));
+    }
+
+    approveExtensionRequest (requestId) {
+        const request = this.extensionRequests.get(requestId);
+        if (!request) return false;
+        this.extensionRequests.delete(requestId);
+        this._extensionRequestsByPeer.delete(request.peerId);
+        const op = this._applyClientOp(request.peerId, request.envelope);
+        if (op) this._drainProposalQueue(request.peerId);
+        this.emit('extension-requests-updated', {requests: this.getExtensionRequests()});
+        return Boolean(op);
+    }
+
+    denyExtensionRequest (requestId, reason = 'The host denied this extension.') {
+        const request = this.extensionRequests.get(requestId);
+        if (!request) return false;
+        this.extensionRequests.delete(requestId);
+        this._extensionRequestsByPeer.delete(request.peerId);
+        this.transport.send(request.peerId, makeReject(
+            request.envelope.clientOpId,
+            String(reason).slice(0, 200)
+        ));
+        this._rejectProposalQueue(request.peerId, reason);
+        this.emit('extension-requests-updated', {requests: this.getExtensionRequests()});
+        return true;
+    }
+
+    _applyClientOp (peerId, envelope) {
         try {
             // Validate/apply first: host order is definitional, and a
             // failing op must not consume a sequence number.
@@ -443,7 +485,7 @@ class HostSession extends Emitter {
                 envelope.clientOpId,
                 error && error.message ? error.message.slice(0, 200) : 'rejected'
             ));
-            return;
+            return null;
         }
         const op = makeOp(envelope.type, envelope.payload, {
             seq: ++this.seq,
@@ -453,6 +495,72 @@ class HostSession extends Emitter {
         this._appendToLog(op);
         this.transport.broadcast(op);
         this.emit('op-applied', op);
+        return op;
+    }
+
+    _drainProposalQueue (peerId) {
+        const queue = this._proposalQueues.get(peerId);
+        if (!queue) return;
+        while (queue.length > 0) {
+            const envelope = queue.shift();
+            this._onPropose(peerId, envelope);
+            // The next proposal may itself be an extension request. Stop and
+            // wait for the host before applying anything after it.
+            if (this._extensionRequestsByPeer.has(peerId)) break;
+        }
+        if (queue.length === 0) this._proposalQueues.delete(peerId);
+    }
+
+    _rejectProposalQueue (peerId, reason) {
+        const queue = this._proposalQueues.get(peerId);
+        if (!queue) return;
+        this._proposalQueues.delete(peerId);
+        for (const envelope of queue) {
+            this.transport.send(peerId, makeReject(
+                envelope.clientOpId,
+                String(reason || 'rejected').slice(0, 200)
+            ));
+        }
+    }
+
+    _onPropose (peerId, envelope) {
+        if (!this.isClientApproved(peerId)) return;
+
+        // An extension request freezes that client's proposal stream. A
+        // guest could otherwise load a custom extension and immediately use
+        // its blocks before the host approved the script.
+        if (this._extensionRequestsByPeer.has(peerId)) {
+            if (!this._proposalQueues.has(peerId)) this._proposalQueues.set(peerId, []);
+            this._proposalQueues.get(peerId).push(envelope);
+            return;
+        }
+
+        if (envelope.type === OP.EXTENSION_LOAD) {
+            const extensionId = String(envelope.payload.extensionId);
+            const user = this.users.get(peerId);
+            const request = {
+                id: `ext_${++this._extensionRequestCounter}`,
+                peerId,
+                username: user ? user.username : '',
+                extensionId,
+                custom: /^(https?:|data:|file:)/i.test(extensionId),
+                envelope,
+                receivedAt: Date.now()
+            };
+            this.extensionRequests.set(request.id, request);
+            this._extensionRequestsByPeer.set(peerId, request);
+            this.emit('extension-request', {
+                id: request.id,
+                peerId,
+                username: request.username,
+                extensionId,
+                custom: request.custom
+            });
+            this.emit('extension-requests-updated', {requests: this.getExtensionRequests()});
+            return;
+        }
+
+        this._applyClientOp(peerId, envelope);
     }
 
     _onPresence (peerId, envelope) {
@@ -478,7 +586,18 @@ class HostSession extends Emitter {
         return true;
     }
 
+    _clearPeerExtensionRequests (peerId) {
+        const request = this._extensionRequestsByPeer.get(peerId);
+        if (request) {
+            this.extensionRequests.delete(request.id);
+            this._extensionRequestsByPeer.delete(peerId);
+            this.emit('extension-requests-updated', {requests: this.getExtensionRequests()});
+        }
+        this._proposalQueues.delete(peerId);
+    }
+
     _onPeerDisconnected (peerId) {
+        this._clearPeerExtensionRequests(peerId);
         const request = this.pendingJoinRequests.get(peerId);
         if (request) {
             this.pendingJoinRequests.delete(peerId);
@@ -492,6 +611,7 @@ class HostSession extends Emitter {
     }
 
     _removeClient (peerId) {
+        this._clearPeerExtensionRequests(peerId);
         const user = this.users.get(peerId);
         if (!user) return;
         this.users.delete(peerId);
