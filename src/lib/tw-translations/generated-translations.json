@@ -329,6 +329,9 @@
     "tw.collaboration.jumpToMember": "跳转到鼠标位置",
     "tw.collaboration.followMember": "跟随",
     "tw.collaboration.stopFollowing": "停止跟随",
-    "tw.collaboration.followingUser": "正在跟随 {username}"
+    "tw.collaboration.followingUser": "正在跟随 {username}",
+    "tw.collaboration.errors.banned": "你已被房主移出房间，暂时无法重新加入。",
+    "tw.collaboration.sourceTruncated": "扩展源码过大，无法完整审阅，不能批准。",
+    "tw.collaboration.sourceRequired": "必须先成功加载完整源码，才能批准该扩展。"
   }
 }

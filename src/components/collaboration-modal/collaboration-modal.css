@@ -351,6 +351,11 @@
     color: #fff;
 }
 
+.approveButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
 .denyButton {
     background: transparent;
     color: #ff6b6b;

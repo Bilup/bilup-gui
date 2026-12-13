@@ -26,6 +26,40 @@ import {
     setCollaborationWaiting
 } from '../reducers/collaboration';
 
+const MAX_EXTENSION_SOURCE_CHARS = 500000;
+const EXTENSION_SOURCE_TIMEOUT_MS = 10000;
+
+const readLimitedText = async response => {
+    if (!response.body || typeof response.body.getReader !== 'function') {
+        const text = await response.text();
+        return {
+            source: text.slice(0, MAX_EXTENSION_SOURCE_CHARS),
+            truncated: text.length > MAX_EXTENSION_SOURCE_CHARS
+        };
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let source = '';
+    let truncated = false;
+    let done = false;
+    while (!done) {
+        const result = await reader.read();
+        done = result.done;
+        if (done) break;
+        source += decoder.decode(result.value, {stream: true});
+        if (source.length > MAX_EXTENSION_SOURCE_CHARS) {
+            truncated = true;
+            await reader.cancel();
+            break;
+        }
+    }
+    source += decoder.decode();
+    return {
+        source: source.slice(0, MAX_EXTENSION_SOURCE_CHARS),
+        truncated
+    };
+};
+
 class CollaborationContainer extends React.Component {
     constructor (props) {
         super(props);
@@ -203,18 +237,26 @@ class CollaborationContainer extends React.Component {
         }
         for (const request of requests) {
             if (!request.custom || this.extensionSources.has(request.id)) continue;
-            this.extensionSources.set(request.id, {sourceLoading: true, source: null, sourceError: null});
+            this.extensionSources.set(request.id, {
+                sourceLoading: true,
+                source: null,
+                sourceError: null,
+                sourceTruncated: false
+            });
             this.publishExtensionRequests();
-            fetch(request.extensionId)
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), EXTENSION_SOURCE_TIMEOUT_MS);
+            fetch(request.extensionId, {signal: controller.signal})
                 .then(response => {
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    return response.text();
+                    return readLimitedText(response);
                 })
-                .then(source => {
+                .then(({source, truncated}) => {
                     this.extensionSources.set(request.id, {
-                        source: source.slice(0, 500000),
+                        source,
                         sourceLoading: false,
-                        sourceError: null
+                        sourceError: null,
+                        sourceTruncated: truncated
                     });
                     this.publishExtensionRequests();
                 })
@@ -222,10 +264,14 @@ class CollaborationContainer extends React.Component {
                     this.extensionSources.set(request.id, {
                         source: null,
                         sourceLoading: false,
-                        sourceError: error.message
+                        sourceError: error.name === 'AbortError' ?
+                            'Source request timed out' :
+                            error.message,
+                        sourceTruncated: false
                     });
                     this.publishExtensionRequests();
-                });
+                })
+                .finally(() => clearTimeout(timeout));
         }
     }
 

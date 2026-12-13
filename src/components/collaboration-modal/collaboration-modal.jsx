@@ -80,6 +80,16 @@ const messages = defineMessages({
         description: 'Error shown when custom extension source cannot be fetched',
         id: 'tw.collaboration.sourceUnavailable'
     },
+    sourceTruncated: {
+        defaultMessage: 'The extension source is too large to review completely.',
+        description: 'Warning shown when custom extension source exceeds the display limit',
+        id: 'tw.collaboration.sourceTruncated'
+    },
+    sourceRequired: {
+        defaultMessage: 'The full source must load successfully before this extension can be approved.',
+        description: 'Explanation why approval is disabled without full source',
+        id: 'tw.collaboration.sourceRequired'
+    },
     editLocks: {
         defaultMessage: 'Editing rights',
         description: 'Heading above active costume or sound editing locks',
@@ -264,6 +274,10 @@ const errorMessages = defineMessages({
         defaultMessage: 'You are sending collaboration updates too quickly.',
         id: 'tw.collaboration.errors.rateLimited'
     },
+    banned: {
+        defaultMessage: 'You were removed from this room by the host.',
+        id: 'tw.collaboration.errors.banned'
+    },
     incompatibleProtocol: {
         defaultMessage: 'This room is running a different collaboration protocol.',
         id: 'tw.collaboration.errors.incompatibleProtocol'
@@ -294,6 +308,7 @@ const errorMessageByCode = {
     [ERROR.HOST_LEFT]: errorMessages.hostLeft,
     [ERROR.FRAME_TOO_LARGE]: errorMessages.frameTooLarge,
     [ERROR.RATE_LIMITED]: errorMessages.rateLimited,
+    [ERROR.BANNED]: errorMessages.banned,
     [ERROR.INCOMPATIBLE_PROTOCOL]: errorMessages.incompatibleProtocol,
     [ERROR.UNKNOWN]: errorMessages.unknown
 };
@@ -501,9 +516,25 @@ const CollaborationModal = props => {
                                                 {intl.formatMessage(messages.builtInExtension)}
                                             </div>
                                         )}
+                                        {request.custom && request.sourceTruncated ? (
+                                            <div className={styles.extensionError}>
+                                                {intl.formatMessage(messages.sourceTruncated)}
+                                            </div>
+                                        ) : null}
+                                        {request.custom && !request.sourceLoading &&
+                                            (!request.source || request.sourceTruncated) ? (
+                                                <div className={styles.hint}>
+                                                    {intl.formatMessage(messages.sourceRequired)}
+                                                </div>
+                                            ) : null}
                                         <div className={styles.request}>
                                             <button
                                                 className={styles.approveButton}
+                                                disabled={request.custom && (
+                                                    request.sourceLoading ||
+                                                    !request.source ||
+                                                    request.sourceTruncated
+                                                )}
                                                 type="button"
                                                 // eslint-disable-next-line react/jsx-no-bind
                                                 onClick={() => onApproveExtension(request.id)}

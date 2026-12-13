@@ -1,5 +1,6 @@
 import Emitter from './emitter.js';
 import {ASSET, makeAsset} from './protocol.js';
+import md5 from 'js-md5';
 
 const CHUNK_SIZE = 64 * 1024;
 
@@ -226,7 +227,14 @@ class AssetChannel extends Emitter {
             const key = `${peerId}:${md5ext}`;
             const incoming = this._incoming.get(key);
             if (!incoming || index >= incoming.chunkCount || incoming.chunks[index]) return;
-            incoming.chunks[index] = toArrayBuffer(data);
+            try {
+                incoming.chunks[index] = toArrayBuffer(data);
+            } catch (e) {
+                // Malformed base64 must not throw through the transport event.
+                this._incoming.delete(key);
+                if (!this.isHost) this.emit('asset-unavailable', {md5exts: [md5ext]});
+                return;
+            }
             incoming.receivedCount++;
             incoming.receivedBytes += incoming.chunks[index].byteLength;
             if (incoming.receivedCount === incoming.chunkCount) {
@@ -250,6 +258,20 @@ class AssetChannel extends Emitter {
             combined.set(new Uint8Array(chunk), offset);
             offset += chunk.byteLength;
         });
+        const expected = incoming.md5ext.slice(0, incoming.md5ext.lastIndexOf('.')).toLowerCase();
+        let actual;
+        try {
+            actual = md5(combined);
+        } catch (e) {
+            if (!this.isHost) this.emit('asset-unavailable', {md5exts: [incoming.md5ext]});
+            return;
+        }
+        if (actual !== expected) {
+            // Never let a peer replace an existing asset id with different
+            // bytes. This also makes unsolicited asset uploads harmless.
+            if (!this.isHost) this.emit('asset-unavailable', {md5exts: [incoming.md5ext]});
+            return;
+        }
         try {
             await this.storeAsset(incoming.md5ext, combined);
         } catch (error) {
