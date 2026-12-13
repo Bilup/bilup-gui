@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
-import {Crosshair, Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
+import {Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
 
 import Modal from '../../containers/modal.jsx';
 import {ERROR} from '../../lib/collaboration/error-codes.js';
@@ -109,11 +109,6 @@ const messages = defineMessages({
         defaultMessage: 'sound {index}',
         description: 'Label for a locked sound by number',
         id: 'tw.collaboration.soundNumber'
-    },
-    jumpToMember: {
-        defaultMessage: 'Jump to cursor',
-        description: 'Button that scrolls the workspace to a collaborator cursor',
-        id: 'tw.collaboration.jumpToMember'
     },
     followMember: {
         defaultMessage: 'Follow',
@@ -357,7 +352,6 @@ const CollaborationModal = props => {
         onDeny,
         onDenyExtension,
         onGrantEditLock,
-        onJumpToUser,
         onKick,
         onToggleFollow,
         onJoin,
@@ -621,19 +615,6 @@ const CollaborationModal = props => {
                                     {user.id !== selfId && (
                                         <span className={styles.memberActions}>
                                             <button
-                                                aria-label={intl.formatMessage(messages.jumpToMember)}
-                                                className={styles.memberAction}
-                                                title={intl.formatMessage(messages.jumpToMember)}
-                                                type="button"
-                                                // eslint-disable-next-line react/jsx-no-bind
-                                                onClick={() => {
-                                                    onJumpToUser(user.id);
-                                                    onClose();
-                                                }}
-                                            >
-                                                <Crosshair size={14} />
-                                            </button>
-                                            <button
                                                 aria-label={followingUserId === user.id ?
                                                     intl.formatMessage(messages.stopFollowing) :
                                                     intl.formatMessage(messages.followMember)}
@@ -849,7 +830,6 @@ CollaborationModal.propTypes = {
     onDeny: PropTypes.func,
     onDenyExtension: PropTypes.func,
     onGrantEditLock: PropTypes.func,
-    onJumpToUser: PropTypes.func,
     onKick: PropTypes.func,
     onToggleFollow: PropTypes.func,
     onJoin: PropTypes.func,

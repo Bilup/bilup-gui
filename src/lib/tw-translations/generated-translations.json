@@ -326,7 +326,6 @@
     "tw.collaboration.editLockedByCostume": "{ownerName} 正在编辑这个造型",
     "tw.collaboration.editLockedBySound": "{ownerName} 正在编辑这个声音",
     "tw.collaboration.editLockHint": "同一时间只允许一个人编辑造型或声音。可以请对方移交编辑权限，或者选择其他项目。",
-    "tw.collaboration.jumpToMember": "跳转到鼠标位置",
     "tw.collaboration.followMember": "跟随",
     "tw.collaboration.stopFollowing": "停止跟随",
     "tw.collaboration.followingUser": "正在跟随 {username}",

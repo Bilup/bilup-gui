@@ -78,6 +78,10 @@ const serializeAudioBuffer = buffer => {
  * @param {Function} [options.isProjectLoadLocked] () => boolean. When true,
  * user-initiated project loads are rejected (collaboration rooms do not allow
  * importing a different project).
+ * @param {Function} [options.deferExtensionLoad] () => boolean. When true,
+ * extension loads are proposed but not applied locally until the host's op
+ * arrives.
+ * @param {Function} [options.onExtensionDeferred] (extensionId) => void.
  * @returns {Function} A cleanup function for the non-patch listeners.
  */
 const wrapVmMethods = ({
@@ -86,7 +90,9 @@ const wrapVmMethods = ({
     isSuppressed,
     onLocalOp,
     onProjectLoaded,
-    isProjectLoadLocked = () => false
+    isProjectLoadLocked = () => false,
+    deferExtensionLoad = () => false,
+    onExtensionDeferred = () => {}
 }) => {
     const runtime = vm.runtime;
 
@@ -337,6 +343,14 @@ const wrapVmMethods = ({
 
     if (vm.extensionManager) {
         patcher.patch(vm.extensionManager, 'loadExtensionURL', original => (extensionURL, ...rest) => {
+            if (!isSuppressed() && deferExtensionLoad()) {
+                onLocalOp(OP.EXTENSION_LOAD, {extensionId: String(extensionURL)});
+                onExtensionDeferred(String(extensionURL));
+                // Do not execute the extension locally. The host will send
+                // the sequenced OP.EXTENSION_LOAD after approval, and that
+                // application loads it with capture suppressed.
+                return Promise.resolve();
+            }
             const result = original(extensionURL, ...rest);
             if (!isSuppressed()) {
                 onLocalOp(OP.EXTENSION_LOAD, {extensionId: String(extensionURL)});

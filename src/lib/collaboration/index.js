@@ -101,7 +101,9 @@ class CollabService extends Emitter {
             isSuppressed: () => !this._adapter || this._adapter.isVmCaptureSuppressed(),
             onLocalOp: (type, payload) => this._submitLocalOp(type, payload),
             onProjectLoaded: () => this._handleProjectLoaded(),
-            isProjectLoadLocked: () => this.isConnected
+            isProjectLoadLocked: () => this.isConnected,
+            deferExtensionLoad: () => !this.isHost && this.isConnected,
+            onExtensionDeferred: extensionId => this.emit('extension-waiting', {extensionId})
         });
 
         try {

@@ -83,10 +83,10 @@ class CollaborationContainer extends React.Component {
         this.handleDenyExtension = this.handleDenyExtension.bind(this);
         this.handleEditLocks = this.handleEditLocks.bind(this);
         this.handleGrantEditLock = this.handleGrantEditLock.bind(this);
-        this.handleJumpToUser = this.handleJumpToUser.bind(this);
         this.handleToggleFollow = this.handleToggleFollow.bind(this);
         this.handleStopFollowing = this.handleStopFollowing.bind(this);
         this.handlePresenceActivity = this.handlePresenceActivity.bind(this);
+        this.handleExtensionWaiting = this.handleExtensionWaiting.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
@@ -123,6 +123,7 @@ class CollaborationContainer extends React.Component {
         this.service.on('edit-locks-updated', this.handleEditLocks);
         this.service.on('edit-lock-denied', this.handleEditLocks);
         this.service.on('presence-editing-changed', this.handlePresenceActivity);
+        this.service.on('extension-waiting', this.handleExtensionWaiting);
         this.syncFromService();
         this.service.setActivity({tab: this.props.activeTabIndex});
     }
@@ -159,6 +160,7 @@ class CollaborationContainer extends React.Component {
         this.service.off('edit-locks-updated', this.handleEditLocks);
         this.service.off('edit-lock-denied', this.handleEditLocks);
         this.service.off('presence-editing-changed', this.handlePresenceActivity);
+        this.service.off('extension-waiting', this.handleExtensionWaiting);
     }
 
     getUsersWithIdentity () {
@@ -323,22 +325,6 @@ class CollaborationContainer extends React.Component {
         }, 250);
     }
 
-    handleJumpToUser (userId) {
-        if (this.props.followingUserId) {
-            this.service.stopFollowing();
-            this.props.onSetFollowing(null);
-            this._lastFollowActivityKey = null;
-        }
-        let activity = this.service.getRemoteActivity(userId);
-        if (!activity) {
-            const cursor = this.service.getRemoteCursor(userId);
-            if (cursor && cursor.targetId) {
-                activity = {targetId: cursor.targetId, tab: 0, assetIndex: 0};
-            }
-        }
-        this.followActivity(activity, userId);
-    }
-
     handleToggleFollow (userId) {
         if (this.props.followingUserId === userId) {
             this.handleStopFollowing();
@@ -371,6 +357,13 @@ class CollaborationContainer extends React.Component {
         this.service.stopFollowing();
         this.props.onSetFollowing(null);
         this._lastFollowActivityKey = null;
+    }
+
+    handleExtensionWaiting () {
+        showToast({
+            text: '扩展已提交，等待房主审核通过后才会加载。',
+            duration: 3.5
+        });
     }
 
     handlePrivacy (privacy) {
@@ -523,7 +516,6 @@ class CollaborationContainer extends React.Component {
                     onDeny={this.handleDeny}
                     onDenyExtension={this.handleDenyExtension}
                     onGrantEditLock={this.handleGrantEditLock}
-                    onJumpToUser={this.handleJumpToUser}
                     onKick={this.handleKick}
                     onToggleFollow={this.handleToggleFollow}
                     onJoin={this.handleJoin}
