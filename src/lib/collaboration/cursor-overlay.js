@@ -51,6 +51,8 @@ class CursorOverlay {
         this.remoteCursors = new Map(); // userId -> {el, label, chat}
         this.remotePositions = new Map(); // userId -> {x, y, targetId}
         this.followedUserId = null;
+        this._followFrame = null;
+        this._followedPosition = null;
         this.isChatting = false;
         this._lastLocalCursor = null;
         this._listeners = [];
@@ -68,6 +70,7 @@ class CursorOverlay {
     }
 
     destroy () {
+        this.stopFollowing();
         this.detach();
         this.presence.off('cursor-move', this._onCursorMove);
         this.presence.off('cursor-leave', this._onCursorLeave);
@@ -388,11 +391,38 @@ class CursorOverlay {
 
     followUser (userId) {
         this.followedUserId = userId || null;
-        if (this.followedUserId) this.centerOnUser(this.followedUserId);
+        this._followedPosition = null;
+        if (this.followedUserId) {
+            this.centerOnUser(this.followedUserId);
+            this._startFollowLoop();
+        }
     }
 
     stopFollowing () {
         this.followedUserId = null;
+        this._followedPosition = null;
+        if (this._followFrame) {
+            cancelAnimationFrame(this._followFrame);
+            this._followFrame = null;
+        }
+    }
+
+    _startFollowLoop () {
+        if (this._followFrame || typeof requestAnimationFrame !== 'function') return;
+        const tick = () => {
+            this._followFrame = null;
+            if (!this.followedUserId) return;
+            const position = this.remotePositions.get(this.followedUserId);
+            if (position &&
+                (!this._followedPosition ||
+                    position.x !== this._followedPosition.x ||
+                    position.y !== this._followedPosition.y)) {
+                this._followedPosition = {x: position.x, y: position.y};
+                this.centerOnUser(this.followedUserId);
+            }
+            this._followFrame = requestAnimationFrame(tick);
+        };
+        this._followFrame = requestAnimationFrame(tick);
     }
 
     getRemotePosition (userId) {
@@ -421,7 +451,10 @@ class CursorOverlay {
             targetName: payload.targetName || null
         };
         this.remotePositions.set(userId, position);
-        if (this.followedUserId === userId) this.centerOnUser(userId);
+        if (this.followedUserId === userId) {
+            this._followedPosition = {x: position.x, y: position.y};
+            this.centerOnUser(userId);
+        }
         cursor.labelName.textContent = this.getUsername(userId) || '';
         const avatarUrl = this.getAvatarUrl(userId);
         if (avatarUrl) {

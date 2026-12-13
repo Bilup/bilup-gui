@@ -274,21 +274,25 @@ class CollaborationContainer extends React.Component {
     }
 
     handleJumpToUser (userId) {
+        if (this.props.followingUserId) {
+            this.service.stopFollowing();
+            this.props.onSetFollowing(null);
+            this._lastFollowActivityKey = null;
+        }
         const activity = this.service.getRemoteActivity(userId);
         this.followActivity(activity, userId);
     }
 
     handleToggleFollow (userId) {
         if (this.props.followingUserId === userId) {
-            this.service.stopFollowing();
-            this.props.onSetFollowing(null);
-            this._lastFollowActivityKey = null;
+            this.handleStopFollowing();
             return;
         }
         this.service.followUser(userId);
         this.props.onSetFollowing(userId);
         this._lastFollowActivityKey = null;
-        this.handleJumpToUser(userId);
+        const activity = this.service.getRemoteActivity(userId);
+        this.followActivity(activity, userId);
     }
 
     handlePresenceActivity (payload) {
