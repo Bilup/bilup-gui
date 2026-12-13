@@ -249,7 +249,7 @@ test('export core', () => {
 test('export settings', () => {
     const store = new SettingStore();
     let exported = store.export({theme: lightTheme});
-    assert.equal(exported.addons['remove-sprite-confirm'].enabled, false);
+    assert.equal(exported.addons['remove-sprite-confirm'].enabled, true);
     assert.deepEqual(exported.addons['remove-sprite-confirm'].settings, {});
     assert.equal(exported.addons['onion-skinning'].enabled, true);
     assert.deepEqual(exported.addons['onion-skinning'].settings.default, false);
@@ -466,7 +466,7 @@ test('parseUrlParameter', () => {
     const store = new SettingStore();
     assert.equal(store.getAddonEnabled('pause'), true);
     assert.equal(store.getAddonEnabled('mute-project'), true);
-    assert.equal(store.getAddonEnabled('remove-curved-stage-border'), false);
+    assert.equal(store.getAddonEnabled('remove-curved-stage-border'), true);
     assert.equal(store.remote, false);
     store.parseUrlParameter('pause,remove-curved-stage-border,,invalid addon??43t987(*&$');
     assert.equal(store.getAddonEnabled('pause'), true);
@@ -481,7 +481,7 @@ test('Settings migration 1 -> 2', () => {
     // eslint-disable-next-line max-len
     globalThis.localStorage.getItem = () => `{"_":1,"tw-project-info":{"enabled":false},"tw-interface-customization":{"enabled":false,"removeFeedback":true,"removeBackpack":true}}`;
     store.readLocalStorage();
-    assert.equal(store.getAddonEnabled('block-count'), false);
+    assert.equal(store.getAddonEnabled('block-count'), true);
     assert.equal(store.getAddonEnabled('tw-remove-backpack'), false);
     assert.equal(store.getAddonEnabled('tw-remove-feedback'), false);
 

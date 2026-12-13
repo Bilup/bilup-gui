@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createRoom} from './fixtures/collab-harness.mjs';
+import {OP} from '../src/lib/collaboration/protocol.js';
+
+test('a joining client receives the current host document before live edits', async t => {
+    const room = await createRoom({clientCount: 0});
+    t.after(() => room.destroy());
+
+    room.host.applier._apply(OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'existing-block'}
+    }, {});
+    const client = await room.addClient('late-joiner');
+    room.hub.flush();
+
+    assert.deepEqual(client.applier.snapshot(), room.host.applier.snapshot());
+    assert.ok(client.applier.snapshot().blocks['sprite1:existing-block']);
+
+    room.edit(room.host, OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'live-block'}
+    });
+    room.hub.flush();
+    assert.deepEqual(client.applier.snapshot(), room.host.applier.snapshot());
+});
+
+test('the host can kick a member and the room keeps working', async t => {
+    const room = await createRoom({clientCount: 1});
+    t.after(() => room.destroy());
+
+    const client = room.clients[0];
+    const kicked = new Promise(resolve => client.session.once('kicked', resolve));
+    room.host.session.kickUser(client.id);
+    room.hub.flush();
+
+    await kicked;
+    assert.equal(room.host.session.getUsers().length, 1);
+    assert.equal(room.host.session.getUsers()[0].id, room.host.id);
+
+    room.edit(room.host, OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'after-kick'}
+    });
+    room.hub.flush();
+    assert.ok(room.host.applier.snapshot().blocks['sprite1:after-kick']);
+});
+
+test('a member extension load waits for host approval', async t => {
+    const room = await createRoom({clientCount: 1});
+    t.after(() => room.destroy());
+
+    const client = room.clients[0];
+    room.edit(client, OP.EXTENSION_LOAD, {extensionId: 'pen'});
+    room.hub.flush();
+
+    assert.equal(room.host.applier.snapshot().extensions.includes('pen'), false);
+    const requests = room.host.session.getExtensionRequests();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].extensionId, 'pen');
+
+    assert.equal(room.host.session.approveExtensionRequest(requests[0].id), true);
+    room.hub.flush();
+
+    assert.equal(room.host.applier.snapshot().extensions.includes('pen'), true);
+    assert.deepEqual(client.applier.snapshot(), room.host.applier.snapshot());
+});
+
+test('a member extension load can be denied without applying it', async t => {
+    const room = await createRoom({clientCount: 1});
+    t.after(() => room.destroy());
+
+    const client = room.clients[0];
+    room.edit(client, OP.EXTENSION_LOAD, {extensionId: 'pen'});
+    room.hub.flush();
+
+    const request = room.host.session.getExtensionRequests()[0];
+    assert.ok(request);
+    assert.equal(room.host.session.denyExtensionRequest(request.id), true);
+    room.hub.flush();
+
+    assert.equal(room.host.applier.snapshot().extensions.includes('pen'), false);
+    assert.equal(room.host.session.getExtensionRequests().length, 0);
+});
+
+test('host and clients converge after interleaved edits', async t => {
+    const room = await createRoom({clientCount: 2});
+    t.after(() => room.destroy());
+
+    room.edit(room.clients[0], OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'a'}
+    });
+    room.edit(room.clients[1], OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'b'}
+    });
+    room.edit(room.host, OP.BLOCK_EVENT, {
+        targetId: 'sprite1',
+        event: {type: 'create', blockId: 'c'}
+    });
+    room.hub.flush();
+
+    const hostDoc = room.host.applier.snapshot();
+    assert.deepEqual(room.clients[0].applier.snapshot(), hostDoc);
+    assert.deepEqual(room.clients[1].applier.snapshot(), hostDoc);
+});
