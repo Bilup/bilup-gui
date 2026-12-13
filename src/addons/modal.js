@@ -4,6 +4,51 @@
 import closeIcon from '../components/close-button/icon--close.svg';
 import styles from './modal.css';
 
+const makeDraggable = (header, modal) => {
+    let drag = null;
+    let offsetX = 0;
+    let offsetY = 0;
+    header.style.touchAction = 'none';
+    header.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        const target = event.target;
+        if (target && target.closest &&
+            target.closest('button, input, select, textarea, a, [class*="close-button"]')) {
+            return;
+        }
+        drag = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            offsetX,
+            offsetY
+        };
+        try {
+            header.setPointerCapture(event.pointerId);
+        } catch (e) {
+            // Pointer capture is a progressive enhancement.
+        }
+        event.preventDefault();
+    });
+    header.addEventListener('pointermove', event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        offsetX = drag.offsetX + event.clientX - drag.x;
+        offsetY = drag.offsetY + event.clientY - drag.y;
+        modal.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+    });
+    const stop = event => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        drag = null;
+        try {
+            header.releasePointerCapture(event.pointerId);
+        } catch (e) {
+            // Already released.
+        }
+    };
+    header.addEventListener('pointerup', stop);
+    header.addEventListener('pointercancel', stop);
+};
+
 export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
     const container = Object.assign(document.createElement('div'), {
         className: tab.scratchClass('modal_modal-overlay'),
@@ -44,6 +89,7 @@ export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
         className: styles.modalContent
     });
     modal.appendChild(content);
+    makeDraggable(header, modal);
     return {
         container: modal,
         content,
