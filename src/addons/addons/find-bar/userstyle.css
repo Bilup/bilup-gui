@@ -19,12 +19,14 @@
   position: relative;
   height: 2rem;
   width: 100%;
-  max-width: 16em;
+  max-width: 22em;
+  display: flex;
+  align-items: center;
 }
 
 .sa-find-dropdown-out {
   display: block;
-  top: -6px;
+  top: 0;
   z-index: 100;
   width: 100%;
   max-width: 16em;
@@ -32,7 +34,7 @@
   padding: 4px;
   border: none;
   border-radius: 4px;
-  margin-top: 6px;
+  margin-top: 0;
 }
 
 .sa-find-dropdown-out.visible {
@@ -41,6 +43,50 @@
   box-shadow: 0px 0px 8px 1px rgba(0, 0, 0, 0.3);
   background-color: var(--ui-modal-background);
   outline: 1px solid var(--ui-black-transparent);
+}
+
+.sa-find-toggles {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  z-index: 101;
+  transform: translateY(-50%);
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.sa-find-wrapper:focus-within .sa-find-toggles {
+  display: flex;
+}
+
+.sa-find-wrapper:focus-within .sa-find-dropdown-out.visible {
+  width: calc(100% - 64px);
+}
+
+.sa-find-toggle {
+  width: 1.75rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--ui-black-transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sa-find-toggle:hover {
+  background-color: var(--ui-tertiary);
+}
+
+.sa-find-toggle.active {
+  background-color: var(--looks-secondary);
+  border-color: var(--looks-secondary);
+  color: #fff;
 }
 
 /* We need to modify Scratch styles so that the place where the find bar is injected */

@@ -16,6 +16,9 @@ export default async function ({ addon, msg, console }) {
       this.findInput = null;
       this.dropdownOut = null;
       this.dropdown = new Dropdown(this.utils);
+      this.toggles = null;
+      this.caseSensitive = false;
+      this.regex = false;
 
       document.addEventListener("keydown", (e) => this.eventKeyDown(e), true);
     }
@@ -48,8 +51,34 @@ export default async function ({ addon, msg, console }) {
 
       this.dropdownOut.appendChild(this.dropdown.createDom());
 
+      this.toggles = document.createElement("span");
+      this.toggles.className = "sa-find-toggles";
+      this.caseButton = this.createToggle("Aa", msg("case-sensitive"), "caseSensitive");
+      this.regexButton = this.createToggle(".*", msg("regex"), "regex");
+      this.toggles.appendChild(this.caseButton);
+      this.toggles.appendChild(this.regexButton);
+      this.findWrapper.appendChild(this.toggles);
+
       this.bindEvents();
       this.tabChanged();
+    }
+
+    createToggle(text, title, property) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "sa-find-toggle";
+      button.textContent = text;
+      button.title = title;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("mousedown", (e) => e.preventDefault());
+      button.addEventListener("click", () => {
+        this[property] = !this[property];
+        button.classList.toggle("active", this[property]);
+        button.setAttribute("aria-pressed", String(this[property]));
+        this.prevValue = null;
+        this.inputChange();
+      });
+      return button;
     }
 
     bindEvents() {
@@ -71,34 +100,61 @@ export default async function ({ addon, msg, console }) {
     inputChange() {
       this.showDropDown();
 
-      // Filter the list...
-      let val = (this.findInput.value || "").toLowerCase();
-      if (val === this.prevValue) {
+      const value = this.findInput.value || "";
+      const cacheKey = `${this.caseSensitive ? 1 : 0}:${this.regex ? 1 : 0}:${value}`;
+      if (cacheKey === this.prevValue) {
         // No change so don't re-filter
         return;
       }
-      this.prevValue = val;
+      this.prevValue = cacheKey;
 
-      this.dropdown.blocks = null;
+      let regex = null;
+      if (this.regex && value) {
+        try {
+          regex = new RegExp(value, this.caseSensitive ? "" : "i");
+        } catch (e) {
+          regex = null;
+        }
+      }
 
-      // Hide items in list that do not contain filter text
-      let listLI = this.dropdown.items;
-      for (const li of listLI) {
-        let procCode = li.data.procCode;
-        let i = li.data.lower.indexOf(val);
-        if (i >= 0) {
+      // Hide items in list that do not match the filter
+      for (const li of this.dropdown.items) {
+        const procCode = li.data.procCode;
+        let index = -1;
+        let length = 0;
+
+        if (!value) {
+          index = 0;
+        } else if (this.regex) {
+          if (regex) {
+            const match = regex.exec(procCode);
+            if (match) {
+              index = match.index;
+              length = match[0].length;
+            }
+          }
+        } else {
+          const needle = this.caseSensitive ? value : value.toLowerCase();
+          const haystack = this.caseSensitive ? procCode : li.data.lower;
+          index = haystack.indexOf(needle);
+          length = needle.length;
+        }
+
+        if (index >= 0) {
           li.style.display = "block";
           while (li.firstChild) {
             li.removeChild(li.firstChild);
           }
-          if (i > 0) {
-            li.appendChild(document.createTextNode(procCode.substring(0, i)));
+          if (index > 0) {
+            li.appendChild(document.createTextNode(procCode.substring(0, index)));
           }
-          let bText = document.createElement("b");
-          bText.appendChild(document.createTextNode(procCode.substr(i, val.length)));
-          li.appendChild(bText);
-          if (i + val.length < procCode.length) {
-            li.appendChild(document.createTextNode(procCode.substr(i + val.length)));
+          if (length > 0) {
+            const bold = document.createElement("b");
+            bold.appendChild(document.createTextNode(procCode.substr(index, length)));
+            li.appendChild(bold);
+          }
+          if (index + length < procCode.length) {
+            li.appendChild(document.createTextNode(procCode.substr(index + length)));
           }
         } else {
           li.style.display = "none";

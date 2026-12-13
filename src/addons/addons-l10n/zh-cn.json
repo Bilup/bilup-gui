@@ -17,6 +17,8 @@
     "editor-devtools/var-not-exist": "变量不存在……",
     "editor-devtools/variables": "变量",
     "find-bar/complex-broadcast": "（表达式）",
+    "find-bar/case-sensitive": "区分大小写",
+    "find-bar/regex": "使用正则表达式",
     "find-bar/event": "事件 {name}",
     "find-bar/find-placeholder": "查找（Ctrl+F）",
     "find-bar/list-global": "列表 {name}",

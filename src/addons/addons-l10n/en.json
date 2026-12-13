@@ -17,6 +17,8 @@
     "editor-devtools/var-not-exist": "That variable does not exist...",
     "editor-devtools/variables": "variables",
     "find-bar/complex-broadcast": "(expression)",
+    "find-bar/case-sensitive": "Match case",
+    "find-bar/regex": "Use regular expression",
     "find-bar/event": "event {name}",
     "find-bar/find-placeholder": "Find (Ctrl+F)",
     "find-bar/list-global": "LIST {name}",
