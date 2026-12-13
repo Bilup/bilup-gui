@@ -1,3 +1,4 @@
+/* eslint-disable react/sort-comp */
 import PropTypes from 'prop-types';
 import React from 'react';
 import bindAll from 'lodash.bindall';
@@ -21,8 +22,12 @@ import {
 
 import {
     activateTab,
+    COSTUMES_TAB_INDEX,
     SOUNDS_TAB_INDEX
 } from '../reducers/editor-tab';
+import CollaborationService from '../lib/collaboration/index.js';
+import CollaborationEditLock from '../components/collaboration-edit-lock/collaboration-edit-lock.jsx';
+import styles from './costume-tab.css';
 
 import {setRestore} from '../reducers/restore-deletion';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
@@ -122,6 +127,26 @@ class CostumeTab extends React.Component {
             // If switching editing targets, update the costume index
             this.setState({selectedCostumeIndex: target.currentCostume});
         }
+    }
+    componentDidMount () {
+        this.reportActivity();
+    }
+    componentDidUpdate (prevProps, prevState) {
+        if (prevProps.editingTarget !== this.props.editingTarget ||
+            prevState.selectedCostumeIndex !== this.state.selectedCostumeIndex ||
+            (this.props.collaborationConnected && !prevProps.collaborationConnected)) {
+            this.reportActivity();
+        }
+    }
+    reportActivity () {
+        const {editingTarget, sprites, stage} = this.props;
+        const target = editingTarget && sprites[editingTarget] ? sprites[editingTarget] : stage;
+        if (!target) return;
+        CollaborationService.getInstance().setActivity({
+            targetId: target.id,
+            tab: COSTUMES_TAB_INDEX,
+            assetIndex: this.state.selectedCostumeIndex
+        });
     }
     handleSelectCostume (costumeIndex) {
         this.props.vm.editingTarget.setCostume(costumeIndex);
@@ -255,6 +280,9 @@ class CostumeTab extends React.Component {
 
         const isStage = vm.editingTarget.isStage;
         const target = vm.editingTarget.sprite;
+        const lockKey = `costume:${vm.editingTarget.id}:${this.state.selectedCostumeIndex}`;
+        const editLock = this.props.editLocks.find(lock => lock.key === lockKey);
+        const lockedByOther = editLock && editLock.ownerId !== this.props.collaborationSelfId;
 
         const addLibraryMessage = isStage ? messages.addLibraryBackdropMsg : messages.addLibraryCostumeMsg;
         const addFileMessage = isStage ? messages.addFileBackdropMsg : messages.addFileCostumeMsg;
@@ -313,9 +341,17 @@ class CostumeTab extends React.Component {
                 onItemClick={this.handleSelectCostume}
             >
                 {target.costumes ?
-                    <PaintEditorWrapper
-                        selectedCostumeIndex={this.state.selectedCostumeIndex}
-                    /> :
+                    <div className={styles.editorWrapper}>
+                        {lockedByOther ? (
+                            <CollaborationEditLock
+                                ownerName={editLock.ownerName}
+                                resourceType="costume"
+                            />
+                        ) : null}
+                        <PaintEditorWrapper
+                            selectedCostumeIndex={this.state.selectedCostumeIndex}
+                        />
+                    </div> :
                     null
                 }
             </AssetPanel>
@@ -326,6 +362,9 @@ class CostumeTab extends React.Component {
 CostumeTab.propTypes = {
     dispatchUpdateRestore: PropTypes.func,
     editingTarget: PropTypes.string,
+    editLocks: PropTypes.array,
+    collaborationSelfId: PropTypes.string,
+    collaborationConnected: PropTypes.bool,
     intl: intlShape,
     isRtl: PropTypes.bool,
     onActivateSoundsTab: PropTypes.func.isRequired,
@@ -355,7 +394,10 @@ const mapStateToProps = state => ({
     isRtl: state.locales.isRtl,
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,
-    dragging: state.scratchGui.assetDrag.dragging
+    dragging: state.scratchGui.assetDrag.dragging,
+    editLocks: state.scratchGui.collaboration.editLocks,
+    collaborationSelfId: state.scratchGui.collaboration.selfId,
+    collaborationConnected: state.scratchGui.collaboration.isConnected
 });
 
 const mapDispatchToProps = dispatch => ({

@@ -318,6 +318,13 @@
     "tw.collaboration.builtInExtension": "内置扩展",
     "tw.collaboration.loadingSource": "正在加载源代码……",
     "tw.collaboration.sourceUnavailable": "无法加载扩展源代码。",
-    "tw.collaboration.kick": "移出"
+    "tw.collaboration.kick": "移出",
+    "tw.collaboration.editLocks": "编辑权限",
+    "tw.collaboration.giveEditingRights": "交给",
+    "tw.collaboration.costumeNumber": "造型 {index}",
+    "tw.collaboration.soundNumber": "声音 {index}",
+    "tw.collaboration.editLockedByCostume": "{ownerName} 正在编辑这个造型",
+    "tw.collaboration.editLockedBySound": "{ownerName} 正在编辑这个声音",
+    "tw.collaboration.editLockHint": "同一时间只允许一个人编辑造型或声音。可以请对方移交编辑权限，或者选择其他项目。"
   }
 }

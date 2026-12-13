@@ -1,3 +1,4 @@
+/* eslint-disable react/sort-comp */
 import PropTypes from 'prop-types';
 import React from 'react';
 import bindAll from 'lodash.bindall';
@@ -31,8 +32,12 @@ import {
 
 import {
     activateTab,
-    COSTUMES_TAB_INDEX
+    COSTUMES_TAB_INDEX,
+    SOUNDS_TAB_INDEX
 } from '../reducers/editor-tab';
+import CollaborationService from '../lib/collaboration/index.js';
+import CollaborationEditLock from '../components/collaboration-edit-lock/collaboration-edit-lock.jsx';
+import styles from './sound-tab.css';
 
 import {setRestore} from '../reducers/restore-deletion';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
@@ -75,6 +80,26 @@ class SoundTab extends React.Component {
         }
     }
 
+    componentDidMount () {
+        this.reportActivity();
+    }
+    componentDidUpdate (prevProps, prevState) {
+        if (prevProps.editingTarget !== this.props.editingTarget ||
+            prevState.selectedSoundIndex !== this.state.selectedSoundIndex ||
+            (this.props.collaborationConnected && !prevProps.collaborationConnected)) {
+            this.reportActivity();
+        }
+    }
+    reportActivity () {
+        const {editingTarget, sprites, stage} = this.props;
+        const target = editingTarget && sprites[editingTarget] ? sprites[editingTarget] : stage;
+        if (!target) return;
+        CollaborationService.getInstance().setActivity({
+            targetId: target.id,
+            tab: SOUNDS_TAB_INDEX,
+            assetIndex: this.state.selectedSoundIndex
+        });
+    }
     handleSelectSound (soundIndex) {
         this.setState({selectedSoundIndex: soundIndex});
     }
@@ -187,6 +212,9 @@ class SoundTab extends React.Component {
         const isSupported = !!(vm.runtime.audioEngine && new SharedAudioContext());
 
         const sprite = vm.editingTarget.sprite;
+        const lockKey = `sound:${vm.editingTarget.id}:${this.state.selectedSoundIndex}`;
+        const editLock = this.props.editLocks.find(lock => lock.key === lockKey);
+        const lockedByOther = editLock && editLock.ownerId !== this.props.collaborationSelfId;
 
         const sounds = sprite.sounds ? sprite.sounds.map(sound => (
             {
@@ -258,11 +286,19 @@ class SoundTab extends React.Component {
                 onItemClick={this.handleSelectSound}
             >
                 {sprite.sounds && sprite.sounds[this.state.selectedSoundIndex] ? (
-                    isSupported ? (
-                        <SoundEditor soundIndex={this.state.selectedSoundIndex} />
-                    ) : (
-                        <SoundEditorNotSupported />
-                    )
+                    <div className={styles.editorWrapper}>
+                        {lockedByOther ? (
+                            <CollaborationEditLock
+                                ownerName={editLock.ownerName}
+                                resourceType="sound"
+                            />
+                        ) : null}
+                        {isSupported ? (
+                            <SoundEditor soundIndex={this.state.selectedSoundIndex} />
+                        ) : (
+                            <SoundEditorNotSupported />
+                        )}
+                    </div>
                 ) : null}
                 {this.props.soundRecorderVisible ? (
                     <RecordModal
@@ -284,6 +320,9 @@ class SoundTab extends React.Component {
 SoundTab.propTypes = {
     dispatchUpdateRestore: PropTypes.func,
     editingTarget: PropTypes.string,
+    editLocks: PropTypes.array,
+    collaborationSelfId: PropTypes.string,
+    collaborationConnected: PropTypes.bool,
     intl: intlShape,
     isRtl: PropTypes.bool,
     onActivateCostumesTab: PropTypes.func.isRequired,
@@ -315,7 +354,10 @@ const mapStateToProps = state => ({
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,
     soundLibraryVisible: state.scratchGui.modals.soundLibrary,
-    soundRecorderVisible: state.scratchGui.modals.soundRecorder
+    soundRecorderVisible: state.scratchGui.modals.soundRecorder,
+    editLocks: state.scratchGui.collaboration.editLocks,
+    collaborationSelfId: state.scratchGui.collaboration.selfId,
+    collaborationConnected: state.scratchGui.collaboration.isConnected
 });
 
 const mapDispatchToProps = dispatch => ({

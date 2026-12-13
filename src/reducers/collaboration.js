@@ -9,6 +9,8 @@ const SET_COLLABORATION_PRIVACY = 'scratch-gui/collaboration/SET_COLLABORATION_P
 const SET_COLLABORATION_WAITING = 'scratch-gui/collaboration/SET_COLLABORATION_WAITING';
 const SET_COLLABORATION_PENDING_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_PENDING_REQUESTS';
 const SET_COLLABORATION_EXTENSION_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_EXTENSION_REQUESTS';
+const SET_COLLABORATION_EDIT_LOCKS = 'scratch-gui/collaboration/SET_COLLABORATION_EDIT_LOCKS';
+const SET_COLLABORATION_SELF_ID = 'scratch-gui/collaboration/SET_COLLABORATION_SELF_ID';
 const RESET_COLLABORATION = 'scratch-gui/collaboration/RESET_COLLABORATION';
 
 const initialState = {
@@ -23,7 +25,9 @@ const initialState = {
     privacy: 'public',
     waitingForApproval: false,
     pendingRequests: [],
-    extensionRequests: []
+    extensionRequests: [],
+    editLocks: [],
+    selfId: null
 };
 
 const reducer = (state = initialState, action) => {
@@ -64,6 +68,10 @@ const reducer = (state = initialState, action) => {
         return Object.assign({}, state, {pendingRequests: action.requests || []});
     case SET_COLLABORATION_EXTENSION_REQUESTS:
         return Object.assign({}, state, {extensionRequests: action.requests || []});
+    case SET_COLLABORATION_EDIT_LOCKS:
+        return Object.assign({}, state, {editLocks: action.locks || []});
+    case SET_COLLABORATION_SELF_ID:
+        return Object.assign({}, state, {selfId: action.selfId});
     case RESET_COLLABORATION:
         return Object.assign({}, initialState, {modalVisible: state.modalVisible});
     default:
@@ -99,6 +107,8 @@ const setCollaborationExtensionRequests = requests => ({
     type: SET_COLLABORATION_EXTENSION_REQUESTS,
     requests
 });
+const setCollaborationEditLocks = locks => ({type: SET_COLLABORATION_EDIT_LOCKS, locks});
+const setCollaborationSelfId = selfId => ({type: SET_COLLABORATION_SELF_ID, selfId});
 const resetCollaboration = () => ({type: RESET_COLLABORATION});
 
 export {
@@ -113,6 +123,8 @@ export {
     SET_COLLABORATION_WAITING,
     SET_COLLABORATION_PENDING_REQUESTS,
     SET_COLLABORATION_EXTENSION_REQUESTS,
+    SET_COLLABORATION_EDIT_LOCKS,
+    SET_COLLABORATION_SELF_ID,
     RESET_COLLABORATION,
     initialState as collaborationInitialState,
     openCollaborationModal,
@@ -126,6 +138,8 @@ export {
     setCollaborationWaiting,
     setCollaborationPendingRequests,
     setCollaborationExtensionRequests,
+    setCollaborationEditLocks,
+    setCollaborationSelfId,
     resetCollaboration
 };
 

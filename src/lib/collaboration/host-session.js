@@ -62,6 +62,7 @@ class HostSession extends Emitter {
         this.pendingSyncs = new Set();
         this.extensionRequests = new Map();
         this._extensionRequestsByPeer = new Map();
+        this.editLocks = new Map();
         this._extensionRequestCounter = 0;
         this._proposalQueues = new Map();
         this._clientOpCounter = 0;
@@ -111,6 +112,7 @@ class HostSession extends Emitter {
         this.pendingSyncs.clear();
         this.extensionRequests.clear();
         this._extensionRequestsByPeer.clear();
+        this.editLocks.clear();
         this._proposalQueues.clear();
         this._bannedPeers.clear();
         this.removeAllListeners();
@@ -330,6 +332,21 @@ class HostSession extends Emitter {
             this._emitUsersUpdated();
             break;
         }
+        case CTRL.EDIT_LOCK_REQUEST: {
+            if (!this.isClientApproved(peerId)) return;
+            this.requestEditLock(peerId, envelope.payload.key);
+            break;
+        }
+        case CTRL.EDIT_LOCK_RELEASE: {
+            if (!this.isClientApproved(peerId)) return;
+            this.releaseEditLock(peerId, envelope.payload.key);
+            break;
+        }
+        case CTRL.EDIT_LOCK_GRANT: {
+            if (!this.isClientApproved(peerId)) return;
+            this.grantEditLock(peerId, envelope.payload.key, envelope.payload.targetId);
+            break;
+        }
         case CTRL.OPS_REQUEST: {
             if (!this.isClientApproved(peerId)) return;
             const ops = this.opsSince(envelope.payload.fromSeq);
@@ -417,6 +434,7 @@ class HostSession extends Emitter {
 
         this.transport.send(peerId, makeCtrl(CTRL.JOIN_APPROVED, {hostUsername: this.username}));
         this.transport.send(peerId, makeCtrl(CTRL.USERS_LIST, {users: this.getUsers()}));
+        this.transport.send(peerId, makeCtrl(CTRL.EDIT_LOCK_STATE, {locks: this.getEditLocks()}));
         this.transport.broadcast(makeCtrl(CTRL.USER_JOINED, {user}), peerId);
         this.emit('user-joined', user);
         this._emitUsersUpdated();
@@ -445,6 +463,74 @@ class HostSession extends Emitter {
             extensionId: request.extensionId,
             custom: request.custom
         }));
+    }
+
+    getEditLocks () {
+        return Array.from(this.editLocks.entries()).map(([key, lock]) => ({
+            key,
+            ownerId: lock.ownerId,
+            ownerName: lock.ownerName
+        }));
+    }
+
+    _broadcastEditLocks () {
+        this.transport.broadcast(makeCtrl(CTRL.EDIT_LOCK_STATE, {locks: this.getEditLocks()}));
+        this.emit('edit-locks-updated', {locks: this.getEditLocks()});
+    }
+
+    requestEditLock (peerId, key) {
+        if (!this.isClientApproved(peerId) && peerId !== this.id) return false;
+        const existing = this.editLocks.get(key);
+        const user = this.users.get(peerId);
+        if (existing) {
+            if (existing.ownerId === peerId) return true;
+            this.transport.send(peerId, makeCtrl(CTRL.EDIT_LOCK_DENIED, {
+                key,
+                ownerId: existing.ownerId,
+                ownerName: existing.ownerName
+            }));
+            if (peerId !== this.id) {
+                this.transport.send(peerId, makeCtrl(CTRL.EDIT_LOCK_STATE, {locks: this.getEditLocks()}));
+            }
+            return false;
+        }
+        this.editLocks.set(key, {
+            ownerId: peerId,
+            ownerName: user ? user.username : ''
+        });
+        this._broadcastEditLocks();
+        return true;
+    }
+
+    releaseEditLock (peerId, key) {
+        const existing = this.editLocks.get(key);
+        if (!existing) return false;
+        if (existing.ownerId !== peerId && peerId !== this.id) return false;
+        this.editLocks.delete(key);
+        this._broadcastEditLocks();
+        return true;
+    }
+
+    grantEditLock (peerId, key, targetId) {
+        const existing = this.editLocks.get(key);
+        if (!existing) return false;
+        if (existing.ownerId !== peerId && peerId !== this.id) return false;
+        const target = this.users.get(targetId);
+        if (!target) return false;
+        this.editLocks.set(key, {ownerId: targetId, ownerName: target.username});
+        this._broadcastEditLocks();
+        return true;
+    }
+
+    _clearPeerEditLocks (peerId) {
+        let changed = false;
+        for (const [key, lock] of this.editLocks) {
+            if (lock.ownerId === peerId) {
+                this.editLocks.delete(key);
+                changed = true;
+            }
+        }
+        if (changed) this._broadcastEditLocks();
     }
 
     approveExtensionRequest (requestId) {
@@ -598,6 +684,7 @@ class HostSession extends Emitter {
 
     _onPeerDisconnected (peerId) {
         this._clearPeerExtensionRequests(peerId);
+        this._clearPeerEditLocks(peerId);
         const request = this.pendingJoinRequests.get(peerId);
         if (request) {
             this.pendingJoinRequests.delete(peerId);
@@ -612,6 +699,7 @@ class HostSession extends Emitter {
 
     _removeClient (peerId) {
         this._clearPeerExtensionRequests(peerId);
+        this._clearPeerEditLocks(peerId);
         const user = this.users.get(peerId);
         if (!user) return;
         this.users.delete(peerId);

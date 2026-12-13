@@ -370,3 +370,21 @@
     color: #ff6b6b;
     font-size: 0.72rem;
 }
+
+.editLock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ui-black-transparent);
+}
+
+.editLock:first-of-type {
+    border-top: none;
+}
+
+.lockActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}

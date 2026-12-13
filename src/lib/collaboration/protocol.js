@@ -64,6 +64,11 @@ const CTRL = {
     USERNAME_CHANGE: 'username-change',
     KICK: 'kick',
     PRIVACY_CHANGED: 'privacy-changed',
+    EDIT_LOCK_REQUEST: 'edit-lock-request',
+    EDIT_LOCK_RELEASE: 'edit-lock-release',
+    EDIT_LOCK_GRANT: 'edit-lock-grant',
+    EDIT_LOCK_STATE: 'edit-lock-state',
+    EDIT_LOCK_DENIED: 'edit-lock-denied',
     OPS_REQUEST: 'ops-request',
     RESYNC_REQUIRED: 'resync-required',
     SESSION_READY: 'session-ready',
@@ -139,7 +144,9 @@ const LIMITS = {
     // host's loaded-extension list; if the URL cap is too tight the whole
     // BEGIN message fails validation and onboarding never happens, so peers
     // silently keep different projects. Allow plenty of slack.
-    MAX_EXTENSION_URL: 16 * 1024
+    MAX_EXTENSION_URL: 16 * 1024,
+    MAX_LOCK_KEY: 256,
+    MAX_LOCKS: 128
 };
 
 const isPlainObject = value =>
@@ -484,6 +491,36 @@ const PAYLOAD_VALIDATORS = {
             return 'asset-unavailable requires md5exts array';
         }
         if (!payload.md5exts.every(isMd5Ext)) return 'asset-unavailable contains invalid md5ext';
+        return null;
+    },
+
+    [CTRL.EDIT_LOCK_REQUEST]: payload =>
+        (isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY) ? null : 'edit-lock-request requires key'),
+    [CTRL.EDIT_LOCK_RELEASE]: payload =>
+        (isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY) ? null : 'edit-lock-release requires key'),
+    [CTRL.EDIT_LOCK_GRANT]: payload => {
+        if (!isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY)) return 'edit-lock-grant requires key';
+        if (!isNonEmptyString(payload.targetId, LIMITS.MAX_ID)) return 'edit-lock-grant requires targetId';
+        return null;
+    },
+    [CTRL.EDIT_LOCK_DENIED]: payload => {
+        if (!isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY)) return 'edit-lock-denied requires key';
+        if (!isNonEmptyString(payload.ownerId, LIMITS.MAX_ID)) return 'edit-lock-denied requires ownerId';
+        if (!isOptionalString(payload.ownerName, LIMITS.MAX_USERNAME)) return 'edit-lock-denied invalid ownerName';
+        return null;
+    },
+    [CTRL.EDIT_LOCK_STATE]: payload => {
+        if (!Array.isArray(payload.locks) || payload.locks.length > LIMITS.MAX_LOCKS) {
+            return 'edit-lock-state requires locks array';
+        }
+        for (const lock of payload.locks) {
+            if (!isPlainObject(lock) ||
+                !isNonEmptyString(lock.key, LIMITS.MAX_LOCK_KEY) ||
+                !isNonEmptyString(lock.ownerId, LIMITS.MAX_ID) ||
+                !isOptionalString(lock.ownerName, LIMITS.MAX_USERNAME)) {
+                return 'edit-lock-state contains an invalid lock';
+            }
+        }
         return null;
     },
 

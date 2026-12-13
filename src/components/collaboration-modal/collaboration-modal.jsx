@@ -80,6 +80,26 @@ const messages = defineMessages({
         description: 'Error shown when custom extension source cannot be fetched',
         id: 'tw.collaboration.sourceUnavailable'
     },
+    editLocks: {
+        defaultMessage: 'Editing rights',
+        description: 'Heading above active costume or sound editing locks',
+        id: 'tw.collaboration.editLocks'
+    },
+    giveEditingRights: {
+        defaultMessage: 'Give to',
+        description: 'Button prefix for handing over costume or sound editing rights',
+        id: 'tw.collaboration.giveEditingRights'
+    },
+    costumeNumber: {
+        defaultMessage: 'costume {index}',
+        description: 'Label for a locked costume by number',
+        id: 'tw.collaboration.costumeNumber'
+    },
+    soundNumber: {
+        defaultMessage: 'sound {index}',
+        description: 'Label for a locked sound by number',
+        id: 'tw.collaboration.soundNumber'
+    },
     connecting: {
         defaultMessage: 'Connecting…',
         description: 'Status shown while connecting to a collaboration room',
@@ -295,6 +315,8 @@ const CollaborationModal = props => {
         privacy,
         pendingRequests,
         extensionRequests,
+        editLocks,
+        selfId,
         waitingForApproval,
         onApprove,
         onApproveExtension,
@@ -303,6 +325,7 @@ const CollaborationModal = props => {
         onCreate,
         onDeny,
         onDenyExtension,
+        onGrantEditLock,
         onKick,
         onJoin,
         onLeave,
@@ -324,6 +347,15 @@ const CollaborationModal = props => {
     const submitCreate = () => {
         if (isConnecting || !username.trim()) return;
         onCreate(makeRoomCode(), username.trim(), roomPrivacy);
+    };
+
+    const formatLockLabel = key => {
+        const [kind, , rawIndex] = String(key).split(':');
+        const index = Number(rawIndex) + 1;
+        return intl.formatMessage(
+            kind === 'sound' ? messages.soundNumber : messages.costumeNumber,
+            {index}
+        );
     };
 
     return (
@@ -470,6 +502,44 @@ const CollaborationModal = props => {
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        )}
+                        {editLocks.filter(lock => isHost || lock.ownerId === selfId).length > 0 && (
+                            <div className={styles.requests}>
+                                <div className={styles.label}>
+                                    {intl.formatMessage(messages.editLocks)}
+                                </div>
+                                {editLocks
+                                    .filter(lock => isHost || lock.ownerId === selfId)
+                                    .map(lock => (
+                                        <div
+                                            className={styles.editLock}
+                                            key={lock.key}
+                                        >
+                                            <div className={styles.extensionHeader}>
+                                                <strong>{lock.ownerName}</strong>
+                                                {' — '}
+                                                {formatLockLabel(lock.key)}
+                                            </div>
+                                            <div className={styles.lockActions}>
+                                                {users
+                                                    .filter(user => user.id !== lock.ownerId)
+                                                    .map(user => (
+                                                        <button
+                                                            className={styles.secondaryButton}
+                                                            key={user.id}
+                                                            type="button"
+                                                            // eslint-disable-next-line react/jsx-no-bind
+                                                            onClick={() => onGrantEditLock(lock.key, user.id)}
+                                                        >
+                                                            {intl.formatMessage(messages.giveEditingRights)}
+                                                            {' '}
+                                                            {user.username}
+                                                        </button>
+                                                    ))}
+                                            </div>
+                                        </div>
+                                    ))}
                             </div>
                         )}
                         <ul className={styles.memberList}>
@@ -675,6 +745,8 @@ CollaborationModal.propTypes = {
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,
     extensionRequests: PropTypes.array,
+    editLocks: PropTypes.array,
+    selfId: PropTypes.string,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     errorCode: PropTypes.number,
@@ -686,6 +758,7 @@ CollaborationModal.propTypes = {
     onCreate: PropTypes.func,
     onDeny: PropTypes.func,
     onDenyExtension: PropTypes.func,
+    onGrantEditLock: PropTypes.func,
     onKick: PropTypes.func,
     onJoin: PropTypes.func,
     onLeave: PropTypes.func,
@@ -701,6 +774,8 @@ CollaborationModal.defaultProps = {
     privacy: 'public',
     pendingRequests: [],
     extensionRequests: [],
+    editLocks: [],
+    selfId: null,
     waitingForApproval: false
 };
 

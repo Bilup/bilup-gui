@@ -8,14 +8,17 @@ import showToast from '../lib/toast';
 
 import {
     closeCollaborationModal,
+    openCollaborationModal,
     resetCollaboration,
     setCollaborationConnected,
     setCollaborationConnecting,
+    setCollaborationEditLocks,
     setCollaborationError,
     setCollaborationExtensionRequests,
     setCollaborationPendingRequests,
     setCollaborationPrivacy,
     setCollaborationRoom,
+    setCollaborationSelfId,
     setCollaborationUsers,
     setCollaborationWaiting
 } from '../reducers/collaboration';
@@ -26,6 +29,7 @@ class CollaborationContainer extends React.Component {
         this.service = CollaborationService.getInstance();
         this.mounted = true;
         this.extensionSources = new Map();
+        this.knownExtensionRequestIds = new Set();
 
         this.handleConnected = this.handleConnected.bind(this);
         this.handleDisconnected = this.handleDisconnected.bind(this);
@@ -40,6 +44,8 @@ class CollaborationContainer extends React.Component {
         this.handleExtensionRequests = this.handleExtensionRequests.bind(this);
         this.handleApproveExtension = this.handleApproveExtension.bind(this);
         this.handleDenyExtension = this.handleDenyExtension.bind(this);
+        this.handleEditLocks = this.handleEditLocks.bind(this);
+        this.handleGrantEditLock = this.handleGrantEditLock.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
@@ -73,7 +79,16 @@ class CollaborationContainer extends React.Component {
         this.service.on('room-privacy-changed', this.handlePrivacy);
         this.service.on('extension-request', this.handleExtensionRequests);
         this.service.on('extension-requests-updated', this.handleExtensionRequests);
+        this.service.on('edit-locks-updated', this.handleEditLocks);
+        this.service.on('edit-lock-denied', this.handleEditLocks);
         this.syncFromService();
+        this.service.setActivity({tab: this.props.activeTabIndex});
+    }
+
+    componentDidUpdate (prevProps) {
+        if (prevProps.activeTabIndex !== this.props.activeTabIndex) {
+            this.service.setActivity({tab: this.props.activeTabIndex});
+        }
     }
 
     componentWillUnmount () {
@@ -99,6 +114,8 @@ class CollaborationContainer extends React.Component {
         this.service.off('room-privacy-changed', this.handlePrivacy);
         this.service.off('extension-request', this.handleExtensionRequests);
         this.service.off('extension-requests-updated', this.handleExtensionRequests);
+        this.service.off('edit-locks-updated', this.handleEditLocks);
+        this.service.off('edit-lock-denied', this.handleEditLocks);
     }
 
     getUsersWithIdentity () {
@@ -118,6 +135,8 @@ class CollaborationContainer extends React.Component {
             this.props.onSetConnected(true, this.service.isHost);
             this.props.onSetUsers(this.getUsersWithIdentity());
             this.props.onSetPending(this.service.getPendingJoinRequests());
+            this.props.onSetEditLocks(this.service.getEditLocks());
+            this.props.onSetSelfId(this.service.getCurrentUserId());
             if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
         }
     }
@@ -129,6 +148,8 @@ class CollaborationContainer extends React.Component {
         this.props.onSetUsers(this.getUsersWithIdentity());
         this.props.onSetWaiting(false);
         this.props.onSetPending([]);
+        this.props.onSetEditLocks(this.service.getEditLocks());
+        this.props.onSetSelfId(this.service.getCurrentUserId());
         this.handleExtensionRequests();
         if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
     }
@@ -161,7 +182,13 @@ class CollaborationContainer extends React.Component {
     handleExtensionRequests () {
         if (!this.mounted) return;
         this.publishExtensionRequests();
-        for (const request of this.service.getExtensionRequests()) {
+        const requests = this.service.getExtensionRequests();
+        if (this.service.isHost) {
+            const hasNewRequest = requests.some(request => !this.knownExtensionRequestIds.has(request.id));
+            if (hasNewRequest) this.props.onOpen();
+            for (const request of requests) this.knownExtensionRequestIds.add(request.id);
+        }
+        for (const request of requests) {
             if (!request.custom || this.extensionSources.has(request.id)) continue;
             this.extensionSources.set(request.id, {sourceLoading: true, source: null, sourceError: null});
             this.publishExtensionRequests();
@@ -201,6 +228,15 @@ class CollaborationContainer extends React.Component {
         this.handleExtensionRequests();
     }
 
+    handleEditLocks () {
+        if (!this.mounted) return;
+        this.props.onSetEditLocks(this.service.getEditLocks());
+    }
+
+    handleGrantEditLock (key, targetId) {
+        this.service.grantEditLock(key, targetId);
+    }
+
     handlePrivacy (privacy) {
         if (!this.mounted) return;
         this.props.onSetPrivacy(privacy);
@@ -214,6 +250,7 @@ class CollaborationContainer extends React.Component {
     handleDisconnected () {
         if (!this.mounted) return;
         this.extensionSources.clear();
+        this.knownExtensionRequestIds.clear();
         this.props.onReset();
     }
 
@@ -315,6 +352,8 @@ class CollaborationContainer extends React.Component {
                 error={this.props.error}
                 errorCode={this.props.errorCode}
                 extensionRequests={this.props.extensionRequests}
+                editLocks={this.props.editLocks}
+                selfId={this.props.selfId}
                 isConnected={this.props.isConnected}
                 isConnecting={this.props.isConnecting}
                 isHost={this.props.isHost}
@@ -331,6 +370,7 @@ class CollaborationContainer extends React.Component {
                 onCreate={this.handleCreate}
                 onDeny={this.handleDeny}
                 onDenyExtension={this.handleDenyExtension}
+                onGrantEditLock={this.handleGrantEditLock}
                 onKick={this.handleKick}
                 onJoin={this.handleJoin}
                 onLeave={this.handleLeave}
@@ -351,10 +391,14 @@ CollaborationContainer.propTypes = {
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,
     extensionRequests: PropTypes.array,
+    editLocks: PropTypes.array,
+    selfId: PropTypes.string,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     errorCode: PropTypes.number,
+    activeTabIndex: PropTypes.number,
     onClose: PropTypes.func,
+    onOpen: PropTypes.func,
     onSetConnecting: PropTypes.func,
     onSetConnected: PropTypes.func,
     onSetUsers: PropTypes.func,
@@ -364,6 +408,8 @@ CollaborationContainer.propTypes = {
     onSetWaiting: PropTypes.func,
     onSetPending: PropTypes.func,
     onSetExtensionRequests: PropTypes.func,
+    onSetEditLocks: PropTypes.func,
+    onSetSelfId: PropTypes.func,
     onReset: PropTypes.func
 };
 
@@ -379,15 +425,19 @@ const mapStateToProps = state => {
         privacy: collaboration.privacy,
         pendingRequests: collaboration.pendingRequests,
         extensionRequests: collaboration.extensionRequests,
+        editLocks: collaboration.editLocks,
+        selfId: collaboration.selfId,
         waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
         errorCode: collaboration.errorCode,
+        activeTabIndex: state.scratchGui.editorTab.activeTabIndex,
         username: state.scratchGui.tw && state.scratchGui.tw.username
     };
 };
 
 const mapDispatchToProps = dispatch => ({
     onClose: () => dispatch(closeCollaborationModal()),
+    onOpen: () => dispatch(openCollaborationModal()),
     onSetConnecting: connecting => dispatch(setCollaborationConnecting(connecting)),
     onSetConnected: (connected, isHost) => dispatch(setCollaborationConnected(connected, isHost)),
     onSetUsers: users => dispatch(setCollaborationUsers(users)),
@@ -397,6 +447,8 @@ const mapDispatchToProps = dispatch => ({
     onSetWaiting: waiting => dispatch(setCollaborationWaiting(waiting)),
     onSetPending: requests => dispatch(setCollaborationPendingRequests(requests)),
     onSetExtensionRequests: requests => dispatch(setCollaborationExtensionRequests(requests)),
+    onSetEditLocks: locks => dispatch(setCollaborationEditLocks(locks)),
+    onSetSelfId: selfId => dispatch(setCollaborationSelfId(selfId)),
     onReset: () => dispatch(resetCollaboration())
 });
 

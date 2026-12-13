@@ -51,6 +51,8 @@ class CollabService extends Emitter {
         this._approved = false;
         this._sendChain = Promise.resolve();
         this._activity = {targetId: null, tab: 0, assetIndex: 0};
+        this._editLocks = [];
+        this._editLockKey = null;
     }
 
     init (vm) {
@@ -159,6 +161,8 @@ class CollabService extends Emitter {
             'room-privacy-changed': 'room-privacy-changed',
             'extension-request': 'extension-request',
             'extension-requests-updated': 'extension-requests-updated',
+            'edit-locks-updated': 'edit-locks-updated',
+            'edit-lock-denied': 'edit-lock-denied',
             'session-ready': 'session-ready'
         });
         session.on('op-applied', () => this._projectChanged());
@@ -219,7 +223,9 @@ class CollabService extends Emitter {
             'host-loading-progress': 'host-loading-progress',
             'host-loading-complete': 'host-loading-complete',
             'reconnecting': 'reconnecting',
-            'reconnected': 'reconnected'
+            'reconnected': 'reconnected',
+            'edit-locks-updated': 'edit-locks-updated',
+            'edit-lock-denied': 'edit-lock-denied'
         });
 
         session.on('join-approved', () => {
@@ -286,6 +292,9 @@ class CollabService extends Emitter {
     }
 
     _relay (source, eventMap) {
+        source.on('edit-locks-updated', ({locks}) => {
+            this._editLocks = locks;
+        });
         Object.keys(eventMap).forEach(from => {
             source.on(from, (...args) => this.emit(eventMap[from], ...args));
         });
@@ -534,6 +543,8 @@ class CollabService extends Emitter {
             this._applier = null;
         }
         if (this.vm) clearAssetCache(this.vm);
+        this._editLocks = [];
+        this._editLockKey = null;
         this.roomId = null;
         this.isHost = false;
     }
@@ -585,6 +596,17 @@ class CollabService extends Emitter {
         this._activity = next;
         if (!this._presence || !this.isConnected) return;
         this._presence.sendActivity(next);
+
+        const resourceKey = (
+            (next.tab === 1 || next.tab === 2) &&
+            next.targetId &&
+            typeof next.assetIndex === 'number'
+        ) ? `${next.tab === 1 ? 'costume' : 'sound'}:${next.targetId}:${next.assetIndex}` : null;
+        if (resourceKey !== this._editLockKey) {
+            if (this._editLockKey) this.releaseEditLock(this._editLockKey);
+            this._editLockKey = resourceKey;
+            if (resourceKey) this.requestEditLock(resourceKey);
+        }
     }
 
     /** Presence hook (target-pane): the edited sprite changed. */
@@ -642,6 +664,37 @@ class CollabService extends Emitter {
     denyExtensionRequest (requestId, reason) {
         if (this._session && this.isHost) return this._session.denyExtensionRequest(requestId, reason);
         return false;
+    }
+
+    getEditLocks () {
+        return this._editLocks;
+    }
+
+    requestEditLock (key) {
+        if (!this._session || !this.isConnected) return;
+        if (this.isHost) {
+            this._session.requestEditLock(this._session.id, key);
+        } else {
+            this._session.requestEditLock(key);
+        }
+    }
+
+    releaseEditLock (key) {
+        if (!this._session || !this.isConnected) return;
+        if (this.isHost) {
+            this._session.releaseEditLock(this._session.id, key);
+        } else {
+            this._session.releaseEditLock(key);
+        }
+    }
+
+    grantEditLock (key, targetId) {
+        if (!this._session || !this.isConnected) return;
+        if (this.isHost) {
+            this._session.grantEditLock(this._session.id, key, targetId);
+        } else {
+            this._session.grantEditLock(key, targetId);
+        }
     }
 
     // ----- Host controls -----

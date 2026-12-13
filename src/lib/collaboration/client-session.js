@@ -190,6 +190,18 @@ class ClientSession extends Emitter {
         this.transport.sendToHost(makeCtrl(CTRL.USERNAME_CHANGE, {username}));
     }
 
+    requestEditLock (key) {
+        this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_REQUEST, {key}));
+    }
+
+    releaseEditLock (key) {
+        this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_RELEASE, {key}));
+    }
+
+    grantEditLock (key, targetId) {
+        this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_GRANT, {key, targetId}));
+    }
+
     cancelJoinRequest () {
         // Tell the host we no longer want in, then stop the transport from
         // redialing (which would re-send HELLO and re-queue the request).
@@ -464,6 +476,12 @@ class ClientSession extends Emitter {
             break;
         case CTRL.PRIVACY_CHANGED:
             this.emit('room-privacy-changed', payload.privacy);
+            break;
+        case CTRL.EDIT_LOCK_STATE:
+            this.emit('edit-locks-updated', {locks: payload.locks});
+            break;
+        case CTRL.EDIT_LOCK_DENIED:
+            this.emit('edit-lock-denied', payload);
             break;
         case CTRL.RESYNC_REQUIRED:
             this.emit('resync-needed', 'host op log no longer covers our position');
