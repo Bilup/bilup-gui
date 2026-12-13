@@ -14,8 +14,8 @@ $z-index-stage-question: 49; /* "ask" block text input goes above monitors */
 
 $z-index-card: 480;
 $z-index-alerts: 490;
-$z-index-menu-bar: 505; /* menu-bar goes over the stage and its header, but stays under modals (510) */
-$z-index-loader: 490; /* behind menu-bar */
+$z-index-menu-bar: 485; /* behind the loader (490), above cards, below modals (510) */
+$z-index-loader: 490; /* covers the menu bar while loading */
 $z-index-modal: 510;
 
 $z-index-drag-layer: 1000;
