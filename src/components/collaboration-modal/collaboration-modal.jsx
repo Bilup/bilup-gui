@@ -60,6 +60,11 @@ const messages = defineMessages({
         description: 'Badge shown next to the collaboration room host',
         id: 'tw.collaboration.host'
     },
+    ipHint: {
+        defaultMessage: 'IP address of an unverified custom username',
+        description: 'Tooltip explaining the IP shown for a guest without a trusted Bilup account',
+        id: 'tw.collaboration.ipHint'
+    },
     connecting: {
         defaultMessage: 'Connecting…',
         description: 'Status shown while connecting to a collaboration room',
@@ -304,6 +309,14 @@ const CollaborationModal = props => {
                                         {initials(user.username)}
                                     </span>
                                     <span className={styles.memberName}>{user.username}</span>
+                                    {!user.isHost && !user.trusted && user.ip && (
+                                        <span
+                                            className={styles.memberIp}
+                                            title={intl.formatMessage(messages.ipHint)}
+                                        >
+                                            {user.ip}
+                                        </span>
+                                    )}
                                     {user.isHost && (
                                         <span className={styles.hostBadge}>
                                             {intl.formatMessage(messages.host)}
@@ -467,7 +480,9 @@ CollaborationModal.propTypes = {
     users: PropTypes.arrayOf(PropTypes.shape({
         id: PropTypes.string,
         username: PropTypes.string,
-        isHost: PropTypes.bool
+        isHost: PropTypes.bool,
+        trusted: PropTypes.bool,
+        ip: PropTypes.string
     })),
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,

@@ -71,6 +71,10 @@ class Transport extends Emitter {
         return Array.from(this._peers.keys());
     }
 
+    getPeerInfo (peerId) {
+        return this._peers.get(peerId) || null;
+    }
+
     isOpen (peerId) {
         return Boolean(this._ws && this._ws.readyState === 1 &&
             (this.isHost || peerId === this.hostPeerId));
@@ -182,6 +186,11 @@ class Transport extends Emitter {
             this.id = frame.peerId;
             this.hostPeerId = frame.hostPeerId;
             this.isConnected = true;
+            if (Array.isArray(frame.users)) {
+                for (const user of frame.users) {
+                    if (user && user.id && user.id !== this.id) this._peers.set(user.id, user);
+                }
+            }
             this._reconnectAttempts = 0;
             const pending = this._pendingJoin;
             this._pendingJoin = null;

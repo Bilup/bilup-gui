@@ -169,6 +169,9 @@ class CollabService extends Emitter {
         });
 
         this._setupPresence(session);
+        this._transport.on('peer-connected', (peerId, metadata) => {
+            this.emit('peer-connected', peerId, metadata);
+        });
 
         const id = await session.start();
         this.emit('room-created', {roomId, hostId: id});
@@ -598,6 +601,17 @@ class CollabService extends Emitter {
 
     getConnectedUsers () {
         return this._session ? this._session.getUsers() : [];
+    }
+
+    /**
+     * Transport-level identity details for a peer. The server only exposes
+     * an IP to the host, and only for peers that are not trusted accounts.
+     * @param {string} userId Peer id.
+     * @returns {object|null} Peer metadata, including ip when available.
+     */
+    getPeerInfo (userId) {
+        if (!this._transport || typeof this._transport.getPeerInfo !== 'function') return null;
+        return this._transport.getPeerInfo(userId);
     }
 
     getRoomPrivacy () {

@@ -292,6 +292,7 @@
     "tw.collaboration.deny": "拒绝",
     "tw.collaboration.waitingTitle": "等待房主批准",
     "tw.collaboration.waitingHint": "房主批准后你就可以一起编辑了。",
-    "tw.collaboration.cancel": "取消"
+    "tw.collaboration.cancel": "取消",
+    "tw.collaboration.ipHint": "未验证自定义用户名的 IP 地址"
   }
 }

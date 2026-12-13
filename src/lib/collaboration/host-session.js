@@ -215,6 +215,7 @@ class HostSession extends Emitter {
     }
 
     changeUsername (username) {
+        if (this._isUsernameTaken(username, this.id)) return;
         this.username = username;
         const user = this.users.get(this.id);
         if (user) user.username = username;
@@ -311,6 +312,10 @@ class HostSession extends Emitter {
         }
         case CTRL.USERNAME_CHANGE: {
             if (!this.isClientApproved(peerId)) return;
+            if (this._isUsernameTaken(envelope.payload.username, peerId)) {
+                this.transport.send(peerId, makeCtrl(CTRL.USERS_LIST, {users: this.getUsers()}));
+                return;
+            }
             const user = this.users.get(peerId);
             if (user) user.username = envelope.payload.username;
             this._broadcastUsersList();
@@ -332,6 +337,26 @@ class HostSession extends Emitter {
         }
     }
 
+    _isUsernameTaken (username, exceptId) {
+        const key = String(username || '')
+            .trim()
+            .toLowerCase();
+        if (!key) return true;
+        for (const user of this.users.values()) {
+            if (user.id === exceptId) continue;
+            if (user.username
+                .trim()
+                .toLowerCase() === key) return true;
+        }
+        for (const request of this.pendingJoinRequests.values()) {
+            if (request.id === exceptId) continue;
+            if (request.username
+                .trim()
+                .toLowerCase() === key) return true;
+        }
+        return false;
+    }
+
     _onHello (peerId, payload) {
         if (payload.protocolVersion !== PROTOCOL_VERSION) {
             this.transport.send(peerId, makeCtrl(CTRL.JOIN_DENIED, {
@@ -345,6 +370,13 @@ class HostSession extends Emitter {
             // The host kicked this peer; refuse the re-join.
             this.transport.send(peerId, makeCtrl(CTRL.JOIN_DENIED, {
                 reason: 'You were removed from the room'
+            }));
+            this.transport.closeConnection(peerId);
+            return;
+        }
+        if (this._isUsernameTaken(payload.username, peerId)) {
+            this.transport.send(peerId, makeCtrl(CTRL.JOIN_DENIED, {
+                reason: 'That username is already in use in this room.'
             }));
             this.transport.closeConnection(peerId);
             return;

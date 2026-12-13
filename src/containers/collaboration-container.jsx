@@ -54,6 +54,7 @@ class CollaborationContainer extends React.Component {
         this.service.on('users-updated', this.handleUsers);
         this.service.on('user-joined', this.handleUsers);
         this.service.on('user-left', this.handleUsers);
+        this.service.on('peer-connected', this.handleUsers);
         this.service.on('disconnected', this.handleDisconnected);
         this.service.on('connection-failed', this.handleError);
         this.service.on('join-denied', this.handleError);
@@ -78,6 +79,7 @@ class CollaborationContainer extends React.Component {
         this.service.off('users-updated', this.handleUsers);
         this.service.off('user-joined', this.handleUsers);
         this.service.off('user-left', this.handleUsers);
+        this.service.off('peer-connected', this.handleUsers);
         this.service.off('disconnected', this.handleDisconnected);
         this.service.off('connection-failed', this.handleError);
         this.service.off('join-denied', this.handleError);
@@ -92,12 +94,22 @@ class CollaborationContainer extends React.Component {
         this.service.off('room-privacy-changed', this.handlePrivacy);
     }
 
+    getUsersWithIdentity () {
+        return this.service.getConnectedUsers().map(user => {
+            const info = this.service.getPeerInfo(user.id);
+            return Object.assign({}, user, {
+                ip: info && info.ip ? info.ip : null,
+                trusted: Boolean(info && info.trusted)
+            });
+        });
+    }
+
     syncFromService () {
         if (!this.mounted) return;
         if (this.service.isConnected) {
             this.props.onSetRoom(this.service.roomId);
             this.props.onSetConnected(true, this.service.isHost);
-            this.props.onSetUsers(this.service.getConnectedUsers());
+            this.props.onSetUsers(this.getUsersWithIdentity());
             this.props.onSetPending(this.service.getPendingJoinRequests());
             if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
         }
@@ -107,7 +119,7 @@ class CollaborationContainer extends React.Component {
         if (!this.mounted) return;
         this.props.onSetRoom(this.service.roomId);
         this.props.onSetConnected(true, this.service.isHost);
-        this.props.onSetUsers(this.service.getConnectedUsers());
+        this.props.onSetUsers(this.getUsersWithIdentity());
         this.props.onSetWaiting(false);
         this.props.onSetPending([]);
         if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
@@ -136,7 +148,7 @@ class CollaborationContainer extends React.Component {
 
     handleUsers () {
         if (!this.mounted) return;
-        this.props.onSetUsers(this.service.getConnectedUsers());
+        this.props.onSetUsers(this.getUsersWithIdentity());
     }
 
     handleDisconnected () {
