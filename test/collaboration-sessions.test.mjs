@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createRoom} from './fixtures/collab-harness.mjs';
 import {OP} from '../src/lib/collaboration/protocol.js';
+import Emitter from '../src/lib/collaboration/emitter.js';
+import {HostSnapshotService} from '../src/lib/collaboration/snapshot.js';
 
 test('a joining client receives the current host document before live edits', async t => {
     const room = await createRoom({clientCount: 0});
@@ -124,4 +126,45 @@ test('costume/sound edit locks are exclusive and can be handed over', async t =>
     first.session.grantEditLock(key, second.id);
     room.hub.flush();
     assert.equal(room.host.session.getEditLocks()[0].ownerId, second.id);
+
+    for (let index = 0; index < 6; index++) {
+        first.session.requestEditLock(`sound:sprite1:${index}`);
+        room.hub.flush();
+    }
+    const firstOwned = room.host.session.getEditLocks()
+        .filter(lock => lock.ownerId === first.id);
+    assert.ok(firstOwned.length <= 4);
+});
+
+test('host ignores whole-project pushes from members', () => {
+    const session = new Emitter();
+    const transport = {
+        send: () => {},
+        broadcast: () => {}
+    };
+    const snapshots = new HostSnapshotService({
+        session,
+        transport,
+        getProjectData: async () => new ArrayBuffer(0)
+    });
+    let adopted = false;
+    snapshots.on('project-pushed', () => {
+        adopted = true;
+    });
+
+    session.emit('snapshot-message', 'peer-1', {
+        type: 'snapshot-push',
+        payload: {transferId: 'push-1', totalBytes: 1, chunkCount: 1}
+    });
+    session.emit('snapshot-message', 'peer-1', {
+        type: 'snapshot-chunk',
+        payload: {transferId: 'push-1', index: 0, data: 'YQ=='}
+    });
+    session.emit('snapshot-message', 'peer-1', {
+        type: 'snapshot-push-complete',
+        payload: {transferId: 'push-1'}
+    });
+
+    assert.equal(adopted, false);
+    snapshots.destroy();
 });

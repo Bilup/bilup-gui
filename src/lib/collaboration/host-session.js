@@ -12,6 +12,7 @@ import {
 } from './protocol.js';
 
 const OP_LOG_SIZE = 512;
+const MAX_LOCKS_PER_PEER = 4;
 // How long a kicked peer stays blacklisted. The kicked client stops its own
 // redial loop, but the ban backstops the (rare) case where the KICK message
 // is lost in the channel close, so the peer cannot silently re-join.
@@ -528,6 +529,9 @@ class HostSession extends Emitter {
             }
             return false;
         }
+        const owned = Array.from(this.editLocks.values())
+            .filter(lock => lock.ownerId === peerId).length;
+        if (owned >= MAX_LOCKS_PER_PEER) return false;
         this.editLocks.set(key, {
             ownerId: peerId,
             ownerName: user ? user.username : ''
