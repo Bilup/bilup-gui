@@ -193,6 +193,11 @@ MenuItemLink.propTypes = {
     href: PropTypes.string.isRequired
 };
 
+const collabInitial = username => (username || '?').trim()
+    .charAt(0)
+    .toUpperCase();
+const collabHue = index => ((index * 67) + 190) % 360;
+
 class MenuBar extends React.Component {
     constructor (props) {
         super(props);
@@ -959,7 +964,25 @@ class MenuBar extends React.Component {
                                     description="Menu bar item that opens the live collaboration window"
                                     id="tw.menuBar.collaboration"
                                 />
-                                {this.props.collaborationConnected ? ` (${this.props.collaborationUserCount})` : ''}
+                                {this.props.collaborationConnected && (
+                                    <span className={styles.collaborationFaces}>
+                                        {this.props.collaborationUsers.slice(0, 3).map((user, index) => (
+                                            <span
+                                                className={styles.collaborationFace}
+                                                key={user.id}
+                                                style={{backgroundColor: `hsl(${collabHue(index)}, 55%, 45%)`}}
+                                                title={user.username}
+                                            >
+                                                {collabInitial(user.username)}
+                                            </span>
+                                        ))}
+                                        {this.props.collaborationUsers.length > 3 && (
+                                            <span className={styles.collaborationFace}>
+                                                {`+${this.props.collaborationUsers.length - 3}`}
+                                            </span>
+                                        )}
+                                    </span>
+                                )}
                             </span>
                         </MenuLabel>
                         {this.props.isTotallyNormal && (
@@ -1117,7 +1140,10 @@ MenuBar.propTypes = {
     editMenuOpen: PropTypes.bool,
     addonsMenuOpen: PropTypes.bool,
     collaborationConnected: PropTypes.bool,
-    collaborationUserCount: PropTypes.number,
+    collaborationUsers: PropTypes.arrayOf(PropTypes.shape({
+        id: PropTypes.string,
+        username: PropTypes.string
+    })),
     enableCommunity: PropTypes.bool,
     fileMenuOpen: PropTypes.bool,
     handleSaveProject: PropTypes.func,
@@ -1195,7 +1221,7 @@ const mapStateToProps = (state, ownProps) => {
         editMenuOpen: editMenuOpen(state),
         addonsMenuOpen: addonsMenuOpen(state),
         collaborationConnected: state.scratchGui.collaboration.isConnected,
-        collaborationUserCount: state.scratchGui.collaboration.users.length,
+        collaborationUsers: state.scratchGui.collaboration.users,
         errors: state.scratchGui.tw.compileErrors,
         errorsMenuOpen: errorsMenuOpen(state),
         isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
