@@ -42,6 +42,7 @@ import {
 } from '../reducers/editor-tab';
 import AddonHooks from '../addons/hooks.js';
 import LoadScratchBlocksHOC from '../lib/tw-load-scratch-blocks-hoc.jsx';
+import CollaborationService from '../lib/collaboration/index.js';
 import {findTopBlock} from '../lib/backpack/code-payload.js';
 import {gentlyRequestPersistentStorage} from '../lib/tw-persistent-storage.js';
 
@@ -217,6 +218,7 @@ class Blocks extends React.Component {
         });
 
         this.attachVM();
+        CollaborationService.getInstance().attachToWorkspace(this.workspace);
         // Only update blocks/vm locale when visible to avoid sizing issues
         // If locale changes while not visible it will get handled in didUpdate
         if (this.props.isVisible) {
@@ -285,6 +287,7 @@ class Blocks extends React.Component {
         }
     }
     componentWillUnmount () {
+        CollaborationService.getInstance().detachFromWorkspace();
         this.detachVM();
         this.unmounted = true;
         this.workspace.dispose();
@@ -628,6 +631,7 @@ class Blocks extends React.Component {
         this.setState({prompt: null});
     }
     handleCustomProceduresClose (data) {
+        CollaborationService.getInstance().flushProcedureBlocks();
         this.props.onRequestCloseCustomProcedures(data);
         const ws = this.workspace;
         ws.refreshToolboxSelection_();
