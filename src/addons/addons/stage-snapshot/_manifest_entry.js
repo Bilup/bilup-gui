@@ -3,7 +3,12 @@ const manifest = {
   "editorOnly": true,
   "name": "Stage snapshot",
   "description": "Adds a camera button to the stage header that copies a snapshot of the stage to the clipboard.",
-  "credits": [],
+  "credits": [
+    {
+      "name": "Bilup",
+      "link": "https://www.bilup.org"
+    }
+  ],
   "dynamicDisable": true,
   "userscripts": [
     {

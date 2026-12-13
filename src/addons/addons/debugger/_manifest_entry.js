@@ -2,7 +2,7 @@
 const manifest = {
   "editorOnly": true,
   "name": "Debugger",
-  "description": "Adds a new \"debugger\" window to the editor. Allows for logging into the \"Logs\" tab of the debugger window using the \"log\", \"warn\" and \"error\" blocks. The \"breakpoint\" block will pause the project when executed. All running stacks of blocks can be viewed in the \"Threads\" tab of the debugger window, and when paused the \"Step\" button can be used to execute the next block. A graph of frames per second and number of clones can be viewed in the \"Performance\" tab. Allows for timing sections of your code with the \"start timing\" and \"stop timing\" block. Timing results and more are accessible from the \"Timing\" tab.",
+  "description": "Adds a Debugger entry to the Addons menu. It provides logs, threads, performance, memory statistics, and timing tools.",
   "credits": [
     {
       "name": "Tacodiva",
@@ -23,6 +23,10 @@ const manifest = {
     {
       "name": "Chrome_Cat",
       "link": "https://scratch.mit.edu/users/Chrome_Cat/"
+    },
+    {
+      "name": "Bilup",
+      "link": "https://www.bilup.org"
     }
   ],
   "userscripts": [

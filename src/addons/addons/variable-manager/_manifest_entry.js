@@ -2,13 +2,17 @@
 const manifest = {
   "editorOnly": true,
   "name": "Variable manager",
-  "description": "Adds a tab next to \"sounds\" in the editor for easily updating variables and lists.",
+  "description": "Adds a Variable Manager entry to the Addons menu for inspecting and editing variables and lists.",
   "credits": [
     {
       "name": "Jeffalo"
     },
     {
       "name": "GarboMuffin"
+    },
+    {
+      "name": "Bilup",
+      "link": "https://www.bilup.org"
     }
   ],
   "userscripts": [
