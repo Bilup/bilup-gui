@@ -6,7 +6,7 @@ import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import bowser from 'bowser';
 import React from 'react';
-import {FileText, Pencil, Puzzle} from 'lucide-react';
+import {FileText, Handshake, Pencil, Puzzle} from 'lucide-react';
 
 import VM from 'scratch-vm';
 
@@ -79,8 +79,10 @@ import {
     closeErrorsMenu
 } from '../../reducers/menus';
 import {setFileHandle} from '../../reducers/tw.js';
+import {openCollaborationModal} from '../../reducers/collaboration';
 
 import collectMetadata from '../../lib/collect-metadata';
+import showToast from '../../lib/toast';
 
 import styles from './menu-bar.css';
 
@@ -201,6 +203,7 @@ class MenuBar extends React.Component {
             'handleClickAddonSettings',
             'handleClickSeeInside',
             'handleClickNew',
+            'handleClickLoadFromComputer',
             'handleClickNewWindow',
             'handleClickRemix',
             'handleClickSave',
@@ -240,6 +243,11 @@ class MenuBar extends React.Component {
         }
     }
     handleClickNew () {
+        if (this.props.collaborationConnected) {
+            this.showCollaborationImportBlocked();
+            this.props.onRequestCloseFile();
+            return;
+        }
         // if the project is dirty, and user owns the project, we will autosave.
         // but if they are not logged in and can't save, user should consider
         // downloading or logging in first.
@@ -253,6 +261,24 @@ class MenuBar extends React.Component {
             this.props.onClickNew(this.props.canSave && this.props.canCreateNew);
         }
         this.props.onRequestCloseFile();
+    }
+    handleClickLoadFromComputer () {
+        if (this.props.collaborationConnected) {
+            this.showCollaborationImportBlocked();
+            this.props.onRequestCloseFile();
+            return;
+        }
+        this.props.onStartSelectingFileUpload();
+    }
+    showCollaborationImportBlocked () {
+        showToast({
+            text: this.props.intl.formatMessage({
+                id: 'tw.collaboration.importBlocked',
+                defaultMessage: 'Cannot import a project while collaborating. Leave the room first.'
+            }),
+            textColor: '#ff6b6b',
+            duration: 4
+        });
     }
     handleClickNewWindow () {
         this.props.onClickNewWindow();
@@ -275,6 +301,11 @@ class MenuBar extends React.Component {
         this.props.onRequestCloseFile();
     }
     handleClickRestorePoints () {
+        if (this.props.collaborationConnected) {
+            this.showCollaborationImportBlocked();
+            this.props.onRequestCloseFile();
+            return;
+        }
         this.props.onClickRestorePoints();
         this.props.onRequestCloseFile();
     }
@@ -622,7 +653,7 @@ class MenuBar extends React.Component {
                                     )}
                                     <MenuSection>
                                         <MenuItem
-                                            onClick={this.props.onStartSelectingFileUpload}
+                                            onClick={this.handleClickLoadFromComputer}
                                         >
                                             {this.props.intl.formatMessage(sharedMessages.loadFromComputerTitle)}
                                         </MenuItem>
@@ -916,6 +947,21 @@ class MenuBar extends React.Component {
                                 </MenuSection>
                             </MenuBarMenu>
                         </MenuLabel>
+                        <MenuLabel
+                            open={false}
+                            onOpen={this.props.onClickCollaboration}
+                            onClose={this.props.onClickCollaboration}
+                        >
+                            <Handshake size={20} />
+                            <span className={styles.collapsibleLabel}>
+                                <FormattedMessage
+                                    defaultMessage="Collaboration"
+                                    description="Menu bar item that opens the live collaboration window"
+                                    id="tw.menuBar.collaboration"
+                                />
+                                {this.props.collaborationConnected ? ` (${this.props.collaborationUserCount})` : ''}
+                            </span>
+                        </MenuLabel>
                         {this.props.isTotallyNormal && (
                             <MenuLabel
                                 open={this.props.modeMenuOpen}
@@ -1070,6 +1116,8 @@ MenuBar.propTypes = {
     confirmReadyToReplaceProject: PropTypes.func,
     editMenuOpen: PropTypes.bool,
     addonsMenuOpen: PropTypes.bool,
+    collaborationConnected: PropTypes.bool,
+    collaborationUserCount: PropTypes.number,
     enableCommunity: PropTypes.bool,
     fileMenuOpen: PropTypes.bool,
     handleSaveProject: PropTypes.func,
@@ -1100,6 +1148,7 @@ MenuBar.propTypes = {
     onClickRestorePoints: PropTypes.func,
     onClickEdit: PropTypes.func,
     onClickAddons: PropTypes.func,
+    onClickCollaboration: PropTypes.func,
     onClickFile: PropTypes.func,
     onClickMode: PropTypes.func,
     onClickNew: PropTypes.func,
@@ -1145,6 +1194,8 @@ const mapStateToProps = (state, ownProps) => {
         fileMenuOpen: fileMenuOpen(state),
         editMenuOpen: editMenuOpen(state),
         addonsMenuOpen: addonsMenuOpen(state),
+        collaborationConnected: state.scratchGui.collaboration.isConnected,
+        collaborationUserCount: state.scratchGui.collaboration.users.length,
         errors: state.scratchGui.tw.compileErrors,
         errorsMenuOpen: errorsMenuOpen(state),
         isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
@@ -1179,6 +1230,7 @@ const mapDispatchToProps = dispatch => ({
     onClickEdit: () => dispatch(openEditMenu()),
     onRequestCloseEdit: () => dispatch(closeEditMenu()),
     onClickAddons: () => dispatch(openAddonsMenu()),
+    onClickCollaboration: () => dispatch(openCollaborationModal()),
     onRequestCloseAddons: () => dispatch(closeAddonsMenu()),
     onClickErrors: () => dispatch(openErrorsMenu()),
     onRequestCloseErrors: () => dispatch(closeErrorsMenu()),

@@ -7,6 +7,8 @@ import log from '../lib/log';
 import sharedMessages from './shared-messages';
 import {setFileHandle, setProjectError} from '../reducers/tw';
 import {getShowOpenFilePicker} from './tw-file-system-access';
+import CollaborationService from './collaboration/index.js';
+import showToast from './toast.js';
 
 import {
     LoadingStates,
@@ -146,6 +148,19 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 userOwnsProject
             } = this.props;
             const thisFileInput = e.target;
+            if (CollaborationService.getInstance().isConnected) {
+                showToast({
+                    text: intl.formatMessage({
+                        id: 'tw.collaboration.importBlocked',
+                        defaultMessage: 'Cannot import a project while collaborating. Leave the room first.'
+                    }),
+                    textColor: '#ff6b6b',
+                    duration: 4
+                });
+                thisFileInput.value = null;
+                this.props.closeFileMenu();
+                return;
+            }
             if (thisFileInput.files) { // Don't attempt to load if no file was selected
                 this.fileToUpload = thisFileInput.files[0];
 

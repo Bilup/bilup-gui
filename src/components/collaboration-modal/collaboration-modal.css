@@ -1,0 +1,218 @@
+.modalContent {
+    color: var(--text-primary);
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px 20px;
+    font-size: 0.875rem;
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.connected,
+.joinForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hint {
+    margin: 0;
+    color: var(--text-primary);
+    opacity: 0.75;
+    line-height: 1.45;
+}
+
+.label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.7;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.roomRow {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 8px;
+    background: var(--ui-tertiary);
+}
+
+.roomCode {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.memberList {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.member {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ui-tertiary);
+}
+
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.memberName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hostBadge {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--looks-secondary);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 2rem;
+    padding: 0 10px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 6px;
+    outline: none;
+    background: var(--input-background);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.input:focus {
+    border-color: var(--looks-secondary);
+}
+
+.joinRow {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 2rem;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.primaryButton {
+    background: var(--looks-secondary);
+    color: #fff;
+}
+
+.secondaryButton {
+    border-color: var(--ui-black-transparent);
+    background: var(--ui-tertiary);
+    color: var(--text-primary);
+}
+
+.dangerButton {
+    align-self: flex-start;
+    border-color: rgba(255, 80, 80, 0.5);
+    background: transparent;
+    color: #ff6b6b;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.primaryButton:hover:not(:disabled),
+.secondaryButton:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.dangerButton:hover {
+    background: rgba(255, 80, 80, 0.12);
+}
+
+.divider {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--ui-black-transparent);
+}
+
+.status {
+    color: var(--looks-secondary);
+    font-weight: 600;
+}
+
+.error {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(255, 80, 80, 0.12);
+    color: #ff6b6b;
+    overflow-wrap: anywhere;
+}
+
+.hostNote {
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    opacity: 0.65;
+    line-height: 1.4;
+}

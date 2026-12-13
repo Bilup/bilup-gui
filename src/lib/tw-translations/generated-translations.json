@@ -266,6 +266,23 @@
     "tw.usesCloudVariables2": "{APP_NAME} 的云变量与 Scratch 的云变量没有关联。任何人都可以把 {changeTheirUsername} 改成任何东西，所以请小心冒名顶替。",
     "tw.usesCloudVariables2.change": "自己的用户名",
     "tw.viewFeaturedProjects": "点击以查看特色作品。",
-    "tw.viewOnScratch": "在 Scratch 网站上查看作品"
+    "tw.viewOnScratch": "在 Scratch 网站上查看作品",
+    "tw.menuBar.collaboration": "协作",
+    "tw.collaboration.title": "协作",
+    "tw.collaboration.create": "创建房间",
+    "tw.collaboration.join": "加入房间",
+    "tw.collaboration.leave": "离开房间",
+    "tw.collaboration.roomCode": "房间码",
+    "tw.collaboration.username": "你的名字",
+    "tw.collaboration.copyLink": "复制邀请链接",
+    "tw.collaboration.copied": "邀请链接已复制",
+    "tw.collaboration.members": "房间成员",
+    "tw.collaboration.host": "房主",
+    "tw.collaboration.connecting": "连接中……",
+    "tw.collaboration.createHint": "创建一个房间，把邀请链接发给想一起创作的人。",
+    "tw.collaboration.joinHint": "输入房间码加入已有的协作房间。",
+    "tw.collaboration.error": "无法连接。",
+    "tw.collaboration.hostNote": "你是房主，请保持此标签页打开，直到所有人离开。",
+    "tw.collaboration.importBlocked": "协作中不能导入新项目，请先离开房间。"
   }
 }
