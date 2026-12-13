@@ -105,3 +105,23 @@ test('host and clients converge after interleaved edits', async t => {
     assert.deepEqual(room.clients[0].applier.snapshot(), hostDoc);
     assert.deepEqual(room.clients[1].applier.snapshot(), hostDoc);
 });
+
+test('costume/sound edit locks are exclusive and can be handed over', async t => {
+    const room = await createRoom({clientCount: 2});
+    t.after(() => room.destroy());
+
+    const [first, second] = room.clients;
+    const key = 'costume:sprite1:0';
+    first.session.requestEditLock(key);
+    room.hub.flush();
+    assert.equal(room.host.session.getEditLocks().length, 1);
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, first.id);
+
+    second.session.requestEditLock(key);
+    room.hub.flush();
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, first.id);
+
+    first.session.grantEditLock(key, second.id);
+    room.hub.flush();
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, second.id);
+});
