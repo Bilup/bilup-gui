@@ -86,7 +86,7 @@ class CollabService extends Emitter {
         this._adapter = new VMAdapter({
             vm: this.vm,
             applier: this._applier,
-            onLocalOp: (type, payload) => this._submitLocalOp(type, payload)
+            onLocalOp: (type, payload, options) => this._submitLocalOp(type, payload, options)
         });
         this._patcher = new VmPatcher();
         this._unwrapVm = wrapVmMethods({
@@ -99,7 +99,7 @@ class CollabService extends Emitter {
             // workspaceUpdate as a side effect, which would otherwise
             // prevent their own capture from ever firing.
             isSuppressed: () => !this._adapter || this._adapter.isVmCaptureSuppressed(),
-            onLocalOp: (type, payload) => this._submitLocalOp(type, payload),
+            onLocalOp: (type, payload, options) => this._submitLocalOp(type, payload, options),
             onProjectLoaded: () => this._handleProjectLoaded(),
             isProjectLoadLocked: () => this.isConnected,
             deferExtensionLoad: () => !this.isHost && this.isConnected,
@@ -329,7 +329,7 @@ class CollabService extends Emitter {
         if (this._workspace) this._cursorOverlay.attach(this._workspace);
     }
 
-    _submitLocalOp (type, payload) {
+    _submitLocalOp (type, payload, options = {}) {
         if (!this._session || !this.isConnected) return;
         // Clients may not propose until approved AND onboarded — anything
         // captured before the snapshot landed is render noise.
@@ -346,7 +346,7 @@ class CollabService extends Emitter {
             if (!this._session || !this.isConnected) return;
             if (assetRefs && this._assets) await this._assets.sendAssets('host', assetRefs);
             if (!this._session || !this.isConnected) return;
-            this._session.submitLocal(type, payload);
+            this._session.submitLocal(type, payload, options);
         }).catch(error => {
             // eslint-disable-next-line no-console
             console.warn(`[Collab] Could not submit ${type}:`, error);

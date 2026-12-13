@@ -344,7 +344,7 @@ const wrapVmMethods = ({
     if (vm.extensionManager) {
         patcher.patch(vm.extensionManager, 'loadExtensionURL', original => (extensionURL, ...rest) => {
             if (!isSuppressed() && deferExtensionLoad()) {
-                onLocalOp(OP.EXTENSION_LOAD, {extensionId: String(extensionURL)});
+                onLocalOp(OP.EXTENSION_LOAD, {extensionId: String(extensionURL)}, {deferred: true});
                 onExtensionDeferred(String(extensionURL));
                 // Do not execute the extension locally. The host will send
                 // the sequenced OP.EXTENSION_LOAD after approval, and that

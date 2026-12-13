@@ -4,6 +4,7 @@ import {
     KIND,
     CTRL,
     SNAPSHOT,
+    OP,
     makePropose,
     makeCtrl
 } from './protocol.js';
@@ -161,9 +162,12 @@ class ClientSession extends Emitter {
      * document. It becomes a pending op until the host echoes it back.
      * @param {string} type Op type.
      * @param {object} payload Op payload.
+     * @param {object} [options] Submission flags.
+     * @param {boolean} [options.deferred] Whether the local edit was not
+     * applied (for example a member extension load waiting for approval).
      * @returns {number} The clientOpId assigned to the proposal.
      */
-    submitLocal (type, payload) {
+    submitLocal (type, payload, options = {}) {
         this._clientOpCounter++;
         const clientOpId = this._clientOpCounter;
         this.pendingOps.push({
@@ -171,7 +175,8 @@ class ClientSession extends Emitter {
             type,
             payload,
             keys: entityKeysForOp(type, payload),
-            submittedAt: Date.now()
+            submittedAt: Date.now(),
+            deferred: Boolean(options.deferred)
         });
         this.transport.sendToHost(makePropose(type, payload, clientOpId));
         return clientOpId;
@@ -377,8 +382,14 @@ class ClientSession extends Emitter {
         if (envelope.clientId === this.id) {
             const index = this.pendingOps.findIndex(p => p.clientOpId === envelope.clientOpId);
             if (index !== -1) {
+                const pending = this.pendingOps[index];
                 this.lastAppliedSeq = envelope.seq;
                 this.pendingOps.splice(index, 1);
+                // A deferred extension load was proposed but deliberately not
+                // executed locally. Apply our own approved echo so the member
+                // actually receives the extension.
+                if (!pending.deferred) return;
+            } else if (envelope.type !== OP.EXTENSION_LOAD) {
                 return;
             }
         }

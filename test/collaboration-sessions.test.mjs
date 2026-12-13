@@ -136,6 +136,24 @@ test('costume/sound edit locks are exclusive and can be handed over', async t =>
     assert.ok(firstOwned.length <= 4);
 });
 
+test('a deferred extension proposal loads on the member after approval', async t => {
+    const room = await createRoom({clientCount: 1});
+    t.after(() => room.destroy());
+
+    const client = room.clients[0];
+    client.session.submitLocal(OP.EXTENSION_LOAD, {extensionId: 'pen'}, {deferred: true});
+    room.hub.flush();
+    assert.equal(room.host.session.getExtensionRequests().length, 1);
+    assert.equal(client.applier.snapshot().extensions.includes('pen'), false);
+
+    const request = room.host.session.getExtensionRequests()[0];
+    assert.equal(room.host.session.approveExtensionRequest(request.id), true);
+    room.hub.flush();
+
+    assert.equal(room.host.applier.snapshot().extensions.includes('pen'), true);
+    assert.equal(client.applier.snapshot().extensions.includes('pen'), true);
+});
+
 test('host ignores whole-project pushes from members', () => {
     const session = new Emitter();
     const transport = {
