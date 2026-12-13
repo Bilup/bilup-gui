@@ -26,11 +26,13 @@ const getDefaultUrl = () => {
     return PRODUCTION_WS_URL;
 };
 
+const DEPLOYED_COLLAB_TOKEN = 'bilup';
+
 const getDefaultToken = () => {
     if (typeof window !== 'undefined' && window.BILUP_COLLAB_TOKEN) {
         return window.BILUP_COLLAB_TOKEN;
     }
-    return '';
+    return DEPLOYED_COLLAB_TOKEN;
 };
 
 /**

@@ -36,13 +36,17 @@ The server reads its deployment settings from `.env`; see
 `bilup-collab/.env.example` for `HOST`, `PORT`, `COLLAB_ALLOWED_ORIGINS`,
 `COLLAB_TOKEN`, and `COLLAB_TRUST_PROXY`.
 
-Override the endpoint before the GUI bundle loads when needed:
+The deployed relay currently requires a shared `COLLAB_TOKEN`; the matching
+token is built into the client for now. A token shipped in the client bundle is
+only a coarse access gate, not a secret — anyone can extract it. Replace it
+with authenticated rooms when Bilup account auth is available.
+
+Override the endpoint or token before the GUI bundle loads when needed:
 
 ```html
 <script>
     window.BILUP_COLLAB_URL = 'wss://collab.example.com/collab';
-    // Optional when the server was started with COLLAB_TOKEN.
-    window.BILUP_COLLAB_TOKEN = '';
+    window.BILUP_COLLAB_TOKEN = 'alternate-token';
 </script>
 ```
 
