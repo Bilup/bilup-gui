@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import md5 from 'js-md5';
 import Emitter from '../src/lib/collaboration/emitter.js';
 import AssetChannel from '../src/lib/collaboration/assets.js';
+import VmPatcher from '../src/lib/collaboration/vm-patcher.js';
+import wrapVmMethods from '../src/lib/collaboration/vm-capture.js';
 
 const makeChannel = storeAsset => {
     const session = new Emitter();
@@ -67,4 +69,57 @@ test('malformed base64 asset chunks do not throw', () => {
         });
     });
     channel.destroy();
+});
+
+const makeVm = () => {
+    const calls = [];
+    const methods = [
+        'addSprite', 'duplicateSprite', 'deleteSprite', 'renameSprite', 'reorderTarget',
+        'addCostume', 'addCostumeFromLibrary', 'deleteCostume', 'renameCostume', 'reorderCostume',
+        'duplicateCostume', 'addSound', 'deleteSound', 'renameSound', 'reorderSound',
+        'duplicateSound', 'updateSvg', 'updateBitmap', 'updateSoundBuffer', 'shareBlocksToTarget',
+        'loadProject', 'postSpriteInfo'
+    ];
+    const vm = {
+        runtime: {targets: [], getTargetById: () => null},
+        editingTarget: null,
+        extensionManager: {
+            _loadedExtensions: new Map(),
+            loadExtensionURL: async url => {
+                calls.push(url);
+                return {id: 'pen'};
+            },
+            removeExtension: () => {},
+            reorderExtension: () => {}
+        },
+        on: () => {},
+        removeListener: () => {}
+    };
+    for (const method of methods) vm[method] = () => {};
+    return {vm, calls};
+};
+
+test('members do not execute an extension before host approval', async () => {
+    const {vm, calls} = makeVm();
+    const ops = [];
+    let deferred = null;
+    const patcher = new VmPatcher();
+    wrapVmMethods({
+        vm,
+        patcher,
+        isSuppressed: () => false,
+        onLocalOp: (type, payload) => ops.push({type, payload}),
+        deferExtensionLoad: () => true,
+        onExtensionDeferred: extensionId => {
+            deferred = extensionId;
+        }
+    });
+
+    await vm.extensionManager.loadExtensionURL('pen');
+    assert.deepEqual(calls, []);
+    assert.equal(ops.length, 1);
+    assert.equal(ops[0].type, 'extension-load');
+    assert.equal(ops[0].payload.extensionId, 'pen');
+    assert.equal(deferred, 'pen');
+    patcher.unpatchAll();
 });
