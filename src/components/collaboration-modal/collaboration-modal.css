@@ -1,15 +1,28 @@
 .modalContent {
-    width: 520px;
+    display: flex;
+    flex-direction: column;
+    width: 560px;
+    height: min(680px, calc(100vh - 140px));
     max-width: calc(100vw - 32px);
+    overflow: hidden;
     background-color: var(--ui-modal-background);
     color: var(--text-primary);
 }
 
-.body {
+.modalContent > div {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    height: 100%;
+    min-height: 0;
+}
+
+.body {
+    display: block;
+    flex: 1;
+    min-height: 0;
     padding: 16px 20px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: 0.875rem;
 }
 

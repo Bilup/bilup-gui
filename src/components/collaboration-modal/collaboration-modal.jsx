@@ -384,6 +384,7 @@ const CollaborationModal = props => {
             minHeight={360}
             minWidth={480}
             onRequestClose={onClose}
+            resizable={false}
         >
             <div className={styles.body}>
                 {isConnected ? (

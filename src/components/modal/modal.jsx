@@ -105,7 +105,7 @@ class ModalComponent extends React.Component {
         if (this.props.id && !this.props.fullScreen) {
             const stored = readStoredState(this.props.id);
             this.offset = {x: stored.x, y: stored.y};
-            if (stored.width && stored.height) {
+            if (stored.width && stored.height && this.props.resizable) {
                 this.size = {width: stored.width, height: stored.height};
             } else if (this.props.defaultWidth) {
                 this.size = {
