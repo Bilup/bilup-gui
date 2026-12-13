@@ -8,7 +8,6 @@ import showToast from '../lib/toast';
 
 import {
     closeCollaborationModal,
-    openCollaborationModal,
     resetCollaboration,
     setCollaborationConnected,
     setCollaborationConnecting,
@@ -26,7 +25,6 @@ class CollaborationContainer extends React.Component {
         super(props);
         this.service = CollaborationService.getInstance();
         this.mounted = true;
-        this.initialRoomCode = new URLSearchParams(window.location.search).get('room') || '';
         this.extensionSources = new Map();
 
         this.handleConnected = this.handleConnected.bind(this);
@@ -76,7 +74,6 @@ class CollaborationContainer extends React.Component {
         this.service.on('extension-request', this.handleExtensionRequests);
         this.service.on('extension-requests-updated', this.handleExtensionRequests);
         this.syncFromService();
-        if (this.initialRoomCode) this.props.onOpen();
     }
 
     componentWillUnmount () {
@@ -321,7 +318,6 @@ class CollaborationContainer extends React.Component {
                 isConnected={this.props.isConnected}
                 isConnecting={this.props.isConnecting}
                 isHost={this.props.isHost}
-                initialRoomCode={this.initialRoomCode}
                 pendingRequests={this.props.pendingRequests}
                 privacy={this.props.privacy}
                 roomId={this.props.roomId}
@@ -359,7 +355,6 @@ CollaborationContainer.propTypes = {
     error: PropTypes.string,
     errorCode: PropTypes.number,
     onClose: PropTypes.func,
-    onOpen: PropTypes.func,
     onSetConnecting: PropTypes.func,
     onSetConnected: PropTypes.func,
     onSetUsers: PropTypes.func,
@@ -393,7 +388,6 @@ const mapStateToProps = state => {
 
 const mapDispatchToProps = dispatch => ({
     onClose: () => dispatch(closeCollaborationModal()),
-    onOpen: () => dispatch(openCollaborationModal()),
     onSetConnecting: connecting => dispatch(setCollaborationConnecting(connecting)),
     onSetConnected: (connected, isHost) => dispatch(setCollaborationConnected(connected, isHost)),
     onSetUsers: users => dispatch(setCollaborationUsers(users)),

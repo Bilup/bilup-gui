@@ -2,10 +2,9 @@ import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
-import {Copy, LogIn, LogOut, Plus} from 'lucide-react';
+import {LogIn, LogOut, Plus} from 'lucide-react';
 
 import Modal from '../../containers/modal.jsx';
-import showToast from '../../lib/toast';
 import {ERROR} from '../../lib/collaboration/error-codes.js';
 
 import styles from './collaboration-modal.css';
@@ -40,16 +39,6 @@ const messages = defineMessages({
         defaultMessage: 'Your name',
         description: 'Label for the collaboration display name input',
         id: 'tw.collaboration.username'
-    },
-    copyLink: {
-        defaultMessage: 'Copy invite link',
-        description: 'Button that copies the collaboration invite link',
-        id: 'tw.collaboration.copyLink'
-    },
-    copied: {
-        defaultMessage: 'Invite link copied',
-        description: 'Toast shown after copying a collaboration invite link',
-        id: 'tw.collaboration.copied'
     },
     members: {
         defaultMessage: 'In this room',
@@ -303,7 +292,6 @@ const CollaborationModal = props => {
         error,
         errorCode,
         defaultUsername,
-        initialRoomCode,
         privacy,
         pendingRequests,
         extensionRequests,
@@ -322,7 +310,7 @@ const CollaborationModal = props => {
     } = props;
 
     const [username, setUsername] = useState(defaultUsername || '');
-    const [roomCode, setRoomCode] = useState(initialRoomCode || '');
+    const [roomCode, setRoomCode] = useState('');
     const [roomPrivacy, setRoomPrivacy] = useState(privacy || 'public');
 
     if (!visible) return null;
@@ -336,16 +324,6 @@ const CollaborationModal = props => {
     const submitCreate = () => {
         if (isConnecting || !username.trim()) return;
         onCreate(makeRoomCode(), username.trim(), roomPrivacy);
-    };
-
-    const copyInvite = async () => {
-        const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}`;
-        try {
-            await navigator.clipboard.writeText(url);
-            showToast({text: intl.formatMessage(messages.copied), duration: 2.5});
-        } catch (e) {
-            showToast({text: url, duration: 5});
-        }
     };
 
     return (
@@ -367,15 +345,6 @@ const CollaborationModal = props => {
                                 </div>
                                 <div className={styles.roomCode}>{roomId}</div>
                             </div>
-                            <button
-                                className={styles.secondaryButton}
-                                type="button"
-                                // eslint-disable-next-line react/jsx-no-bind
-                                onClick={copyInvite}
-                            >
-                                <Copy size={15} />
-                                {intl.formatMessage(messages.copyLink)}
-                            </button>
                         </div>
 
                         <div className={styles.label}>
@@ -710,7 +679,6 @@ CollaborationModal.propTypes = {
     error: PropTypes.string,
     errorCode: PropTypes.number,
     defaultUsername: PropTypes.string,
-    initialRoomCode: PropTypes.string,
     onApprove: PropTypes.func,
     onApproveExtension: PropTypes.func,
     onChangePrivacy: PropTypes.func,
