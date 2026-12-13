@@ -219,3 +219,80 @@
     opacity: 0.65;
     line-height: 1.4;
 }
+
+.privacyRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.privacyRow .label {
+    margin: 0 4px 0 0;
+}
+
+.privacyOption {
+    padding: 4px 10px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.privacyOptionActive {
+    border-color: var(--looks-secondary);
+    background: var(--looks-secondary);
+    color: #fff;
+}
+
+.requests {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 8px;
+    background: var(--ui-tertiary);
+}
+
+.request {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.approveButton,
+.denyButton {
+    padding: 3px 8px;
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.approveButton {
+    background: var(--looks-secondary);
+    color: #fff;
+}
+
+.denyButton {
+    background: transparent;
+    color: #ff6b6b;
+}
+
+.waiting {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.waitingTitle {
+    font-size: 1rem;
+    font-weight: 700;
+}

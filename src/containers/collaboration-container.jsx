@@ -13,8 +13,11 @@ import {
     setCollaborationConnected,
     setCollaborationConnecting,
     setCollaborationError,
+    setCollaborationPendingRequests,
+    setCollaborationPrivacy,
     setCollaborationRoom,
-    setCollaborationUsers
+    setCollaborationUsers,
+    setCollaborationWaiting
 } from '../reducers/collaboration';
 
 class CollaborationContainer extends React.Component {
@@ -31,6 +34,14 @@ class CollaborationContainer extends React.Component {
         this.handleKicked = this.handleKicked.bind(this);
         this.handleHostLeft = this.handleHostLeft.bind(this);
         this.handleReconnecting = this.handleReconnecting.bind(this);
+        this.handleAwaiting = this.handleAwaiting.bind(this);
+        this.handleJoinRequest = this.handleJoinRequest.bind(this);
+        this.handleJoinRequestCancelled = this.handleJoinRequestCancelled.bind(this);
+        this.handlePrivacy = this.handlePrivacy.bind(this);
+        this.handleApprove = this.handleApprove.bind(this);
+        this.handleDeny = this.handleDeny.bind(this);
+        this.handleCancelWait = this.handleCancelWait.bind(this);
+        this.handleChangePrivacy = this.handleChangePrivacy.bind(this);
         this.handleCreate = this.handleCreate.bind(this);
         this.handleJoin = this.handleJoin.bind(this);
         this.handleLeave = this.handleLeave.bind(this);
@@ -51,6 +62,10 @@ class CollaborationContainer extends React.Component {
         this.service.on('host-left', this.handleHostLeft);
         this.service.on('reconnecting', this.handleReconnecting);
         this.service.on('reconnected', this.handleConnected);
+        this.service.on('awaiting-approval', this.handleAwaiting);
+        this.service.on('join-request-received', this.handleJoinRequest);
+        this.service.on('join-request-cancelled', this.handleJoinRequestCancelled);
+        this.service.on('room-privacy-changed', this.handlePrivacy);
         this.syncFromService();
         if (this.initialRoomCode) this.props.onOpen();
     }
@@ -71,6 +86,10 @@ class CollaborationContainer extends React.Component {
         this.service.off('host-left', this.handleHostLeft);
         this.service.off('reconnecting', this.handleReconnecting);
         this.service.off('reconnected', this.handleConnected);
+        this.service.off('awaiting-approval', this.handleAwaiting);
+        this.service.off('join-request-received', this.handleJoinRequest);
+        this.service.off('join-request-cancelled', this.handleJoinRequestCancelled);
+        this.service.off('room-privacy-changed', this.handlePrivacy);
     }
 
     syncFromService () {
@@ -79,6 +98,8 @@ class CollaborationContainer extends React.Component {
             this.props.onSetRoom(this.service.roomId);
             this.props.onSetConnected(true, this.service.isHost);
             this.props.onSetUsers(this.service.getConnectedUsers());
+            this.props.onSetPending(this.service.getPendingJoinRequests());
+            if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
         }
     }
 
@@ -87,6 +108,30 @@ class CollaborationContainer extends React.Component {
         this.props.onSetRoom(this.service.roomId);
         this.props.onSetConnected(true, this.service.isHost);
         this.props.onSetUsers(this.service.getConnectedUsers());
+        this.props.onSetWaiting(false);
+        this.props.onSetPending([]);
+        if (this.service.isHost) this.props.onSetPrivacy(this.service.getRoomPrivacy());
+    }
+
+    handleAwaiting () {
+        if (!this.mounted) return;
+        this.props.onSetConnecting(false);
+        this.props.onSetWaiting(true);
+    }
+
+    handleJoinRequest () {
+        if (!this.mounted) return;
+        this.props.onSetPending(this.service.getPendingJoinRequests());
+    }
+
+    handleJoinRequestCancelled () {
+        if (!this.mounted) return;
+        this.props.onSetPending(this.service.getPendingJoinRequests());
+    }
+
+    handlePrivacy (privacy) {
+        if (!this.mounted) return;
+        this.props.onSetPrivacy(privacy);
     }
 
     handleUsers () {
@@ -127,20 +172,47 @@ class CollaborationContainer extends React.Component {
         });
     }
 
-    async handleCreate (roomId, username) {
-        await this.connect(roomId, username, true);
+    async handleCreate (roomId, username, privacy) {
+        await this.connect(roomId, username, true, privacy);
     }
 
     async handleJoin (roomId, username) {
-        await this.connect(roomId, username, false);
+        await this.connect(roomId, username, false, 'public');
     }
 
-    async connect (roomId, username, isHost) {
+    handleApprove (userId) {
+        this.service.approveJoinRequest(userId);
+        this.props.onSetPending(this.service.getPendingJoinRequests());
+    }
+
+    handleDeny (userId) {
+        this.service.denyJoinRequest(userId);
+        this.props.onSetPending(this.service.getPendingJoinRequests());
+    }
+
+    handleCancelWait () {
+        this.service.cancelJoinRequest();
+        this.props.onReset();
+    }
+
+    handleChangePrivacy (privacy) {
+        if (!this.service.isHost) return;
+        this.service.changeRoomPrivacy(privacy);
+        this.props.onSetPrivacy(privacy);
+    }
+
+    async connect (roomId, username, isHost, privacy = 'public') {
         this.props.onSetConnecting(true);
         this.props.onSetError(null);
+        this.props.onSetWaiting(false);
         try {
-            await this.service.connectToRoom(roomId, username, isHost);
-            this.handleConnected();
+            await this.service.connectToRoom(roomId, username, isHost, privacy);
+            if (this.service.isConnectedToHostPeer()) {
+                this.handleConnected();
+            } else {
+                this.props.onSetConnecting(false);
+                this.props.onSetWaiting(true);
+            }
         } catch (error) {
             this.props.onSetError(error && error.message ? error.message : String(error));
         }
@@ -160,13 +232,20 @@ class CollaborationContainer extends React.Component {
                 isConnecting={this.props.isConnecting}
                 isHost={this.props.isHost}
                 initialRoomCode={this.initialRoomCode}
+                pendingRequests={this.props.pendingRequests}
+                privacy={this.props.privacy}
                 roomId={this.props.roomId}
                 users={this.props.users}
                 visible={this.props.visible}
+                waitingForApproval={this.props.waitingForApproval}
+                onApprove={this.handleApprove}
+                onChangePrivacy={this.handleChangePrivacy}
                 onClose={this.props.onClose}
                 onCreate={this.handleCreate}
+                onDeny={this.handleDeny}
                 onJoin={this.handleJoin}
                 onLeave={this.handleLeave}
+                onCancelWait={this.handleCancelWait}
             />
         );
     }
@@ -180,6 +259,9 @@ CollaborationContainer.propTypes = {
     isHost: PropTypes.bool,
     roomId: PropTypes.string,
     users: PropTypes.array,
+    privacy: PropTypes.string,
+    pendingRequests: PropTypes.array,
+    waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     onClose: PropTypes.func,
     onOpen: PropTypes.func,
@@ -188,6 +270,9 @@ CollaborationContainer.propTypes = {
     onSetUsers: PropTypes.func,
     onSetError: PropTypes.func,
     onSetRoom: PropTypes.func,
+    onSetPrivacy: PropTypes.func,
+    onSetWaiting: PropTypes.func,
+    onSetPending: PropTypes.func,
     onReset: PropTypes.func
 };
 
@@ -200,6 +285,9 @@ const mapStateToProps = state => {
         isHost: collaboration.isHost,
         roomId: collaboration.roomId,
         users: collaboration.users,
+        privacy: collaboration.privacy,
+        pendingRequests: collaboration.pendingRequests,
+        waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
         username: state.scratchGui.tw && state.scratchGui.tw.username
     };
@@ -213,6 +301,9 @@ const mapDispatchToProps = dispatch => ({
     onSetUsers: users => dispatch(setCollaborationUsers(users)),
     onSetError: error => dispatch(setCollaborationError(error)),
     onSetRoom: roomId => dispatch(setCollaborationRoom(roomId)),
+    onSetPrivacy: privacy => dispatch(setCollaborationPrivacy(privacy)),
+    onSetWaiting: waiting => dispatch(setCollaborationWaiting(waiting)),
+    onSetPending: requests => dispatch(setCollaborationPendingRequests(requests)),
     onReset: () => dispatch(resetCollaboration())
 });
 

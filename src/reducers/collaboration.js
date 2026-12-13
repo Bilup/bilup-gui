@@ -5,6 +5,9 @@ const SET_COLLABORATION_CONNECTED = 'scratch-gui/collaboration/SET_COLLABORATION
 const SET_COLLABORATION_USERS = 'scratch-gui/collaboration/SET_COLLABORATION_USERS';
 const SET_COLLABORATION_ERROR = 'scratch-gui/collaboration/SET_COLLABORATION_ERROR';
 const SET_COLLABORATION_ROOM = 'scratch-gui/collaboration/SET_COLLABORATION_ROOM';
+const SET_COLLABORATION_PRIVACY = 'scratch-gui/collaboration/SET_COLLABORATION_PRIVACY';
+const SET_COLLABORATION_WAITING = 'scratch-gui/collaboration/SET_COLLABORATION_WAITING';
+const SET_COLLABORATION_PENDING_REQUESTS = 'scratch-gui/collaboration/SET_COLLABORATION_PENDING_REQUESTS';
 const RESET_COLLABORATION = 'scratch-gui/collaboration/RESET_COLLABORATION';
 
 const initialState = {
@@ -14,7 +17,10 @@ const initialState = {
     isHost: false,
     roomId: null,
     users: [],
-    error: null
+    error: null,
+    privacy: 'public',
+    waitingForApproval: false,
+    pendingRequests: []
 };
 
 const reducer = (state = initialState, action) => {
@@ -33,6 +39,7 @@ const reducer = (state = initialState, action) => {
             isConnected: action.connected,
             isConnecting: false,
             isHost: action.connected ? action.isHost : false,
+            waitingForApproval: action.connected ? false : state.waitingForApproval,
             error: action.connected ? null : state.error
         });
     case SET_COLLABORATION_USERS:
@@ -41,6 +48,12 @@ const reducer = (state = initialState, action) => {
         return Object.assign({}, state, {error: action.error, isConnecting: false});
     case SET_COLLABORATION_ROOM:
         return Object.assign({}, state, {roomId: action.roomId});
+    case SET_COLLABORATION_PRIVACY:
+        return Object.assign({}, state, {privacy: action.privacy || 'public'});
+    case SET_COLLABORATION_WAITING:
+        return Object.assign({}, state, {waitingForApproval: Boolean(action.waiting)});
+    case SET_COLLABORATION_PENDING_REQUESTS:
+        return Object.assign({}, state, {pendingRequests: action.requests || []});
     case RESET_COLLABORATION:
         return Object.assign({}, initialState, {modalVisible: state.modalVisible});
     default:
@@ -62,6 +75,12 @@ const setCollaborationConnected = (connected, isHost = false) => ({
 const setCollaborationUsers = users => ({type: SET_COLLABORATION_USERS, users});
 const setCollaborationError = error => ({type: SET_COLLABORATION_ERROR, error});
 const setCollaborationRoom = roomId => ({type: SET_COLLABORATION_ROOM, roomId});
+const setCollaborationPrivacy = privacy => ({type: SET_COLLABORATION_PRIVACY, privacy});
+const setCollaborationWaiting = waiting => ({type: SET_COLLABORATION_WAITING, waiting});
+const setCollaborationPendingRequests = requests => ({
+    type: SET_COLLABORATION_PENDING_REQUESTS,
+    requests
+});
 const resetCollaboration = () => ({type: RESET_COLLABORATION});
 
 export {
@@ -72,6 +91,9 @@ export {
     SET_COLLABORATION_USERS,
     SET_COLLABORATION_ERROR,
     SET_COLLABORATION_ROOM,
+    SET_COLLABORATION_PRIVACY,
+    SET_COLLABORATION_WAITING,
+    SET_COLLABORATION_PENDING_REQUESTS,
     RESET_COLLABORATION,
     initialState as collaborationInitialState,
     openCollaborationModal,
@@ -81,6 +103,9 @@ export {
     setCollaborationUsers,
     setCollaborationError,
     setCollaborationRoom,
+    setCollaborationPrivacy,
+    setCollaborationWaiting,
+    setCollaborationPendingRequests,
     resetCollaboration
 };
 

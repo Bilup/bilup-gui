@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React, {useState} from 'react';
+import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {Copy, LogIn, LogOut, Plus} from 'lucide-react';
 
@@ -78,6 +79,51 @@ const messages = defineMessages({
         defaultMessage: 'Could not connect.',
         description: 'Fallback collaboration connection error',
         id: 'tw.collaboration.error'
+    },
+    publicRoom: {
+        defaultMessage: 'Public',
+        description: 'Public collaboration room option',
+        id: 'tw.collaboration.public'
+    },
+    privateRoom: {
+        defaultMessage: 'Private',
+        description: 'Private collaboration room option',
+        id: 'tw.collaboration.private'
+    },
+    privacy: {
+        defaultMessage: 'Room access',
+        description: 'Label for the collaboration room privacy setting',
+        id: 'tw.collaboration.privacy'
+    },
+    joinRequests: {
+        defaultMessage: 'Join requests',
+        description: 'Heading above pending collaboration join requests',
+        id: 'tw.collaboration.joinRequests'
+    },
+    approve: {
+        defaultMessage: 'Approve',
+        description: 'Button that approves a collaboration join request',
+        id: 'tw.collaboration.approve'
+    },
+    deny: {
+        defaultMessage: 'Deny',
+        description: 'Button that denies a collaboration join request',
+        id: 'tw.collaboration.deny'
+    },
+    waitingTitle: {
+        defaultMessage: 'Waiting for the host',
+        description: 'Title shown while waiting for a private room host to approve a join',
+        id: 'tw.collaboration.waitingTitle'
+    },
+    waitingHint: {
+        defaultMessage: 'The host needs to approve your request before you can edit together.',
+        description: 'Explanation shown while waiting for collaboration approval',
+        id: 'tw.collaboration.waitingHint'
+    },
+    cancel: {
+        defaultMessage: 'Cancel',
+        description: 'Button that cancels a pending collaboration join request',
+        id: 'tw.collaboration.cancel'
     }
 });
 
@@ -110,14 +156,22 @@ const CollaborationModal = props => {
         error,
         defaultUsername,
         initialRoomCode,
+        privacy,
+        pendingRequests,
+        waitingForApproval,
+        onApprove,
+        onChangePrivacy,
         onClose,
         onCreate,
+        onDeny,
         onJoin,
-        onLeave
+        onLeave,
+        onCancelWait
     } = props;
 
     const [username, setUsername] = useState(defaultUsername || '');
     const [roomCode, setRoomCode] = useState(initialRoomCode || '');
+    const [roomPrivacy, setRoomPrivacy] = useState(privacy || 'public');
 
     if (!visible) return null;
 
@@ -129,7 +183,7 @@ const CollaborationModal = props => {
 
     const submitCreate = () => {
         if (isConnecting || !username.trim()) return;
-        onCreate(makeRoomCode(), username.trim());
+        onCreate(makeRoomCode(), username.trim(), roomPrivacy);
     };
 
     const copyInvite = async () => {
@@ -175,6 +229,68 @@ const CollaborationModal = props => {
                         <div className={styles.label}>
                             {intl.formatMessage(messages.members)}
                         </div>
+                        {isHost && (
+                            <div className={styles.privacyRow}>
+                                <span className={styles.label}>
+                                    {intl.formatMessage(messages.privacy)}
+                                </span>
+                                <button
+                                    className={classNames(
+                                        styles.privacyOption,
+                                        {[styles.privacyOptionActive]: privacy === 'public'}
+                                    )}
+                                    type="button"
+                                    // eslint-disable-next-line react/jsx-no-bind
+                                    onClick={() => onChangePrivacy('public')}
+                                >
+                                    {intl.formatMessage(messages.publicRoom)}
+                                </button>
+                                <button
+                                    className={classNames(
+                                        styles.privacyOption,
+                                        {[styles.privacyOptionActive]: privacy === 'private'}
+                                    )}
+                                    type="button"
+                                    // eslint-disable-next-line react/jsx-no-bind
+                                    onClick={() => onChangePrivacy('private')}
+                                >
+                                    {intl.formatMessage(messages.privateRoom)}
+                                </button>
+                            </div>
+                        )}
+                        {isHost && pendingRequests.length > 0 && (
+                            <div className={styles.requests}>
+                                <div className={styles.label}>
+                                    {intl.formatMessage(messages.joinRequests)}
+                                </div>
+                                {pendingRequests.map(request => (
+                                    <div
+                                        className={styles.request}
+                                        key={request.requesterId || request.id}
+                                    >
+                                        <span className={styles.memberName}>
+                                            {request.requesterUsername || request.username}
+                                        </span>
+                                        <button
+                                            className={styles.approveButton}
+                                            type="button"
+                                            // eslint-disable-next-line react/jsx-no-bind
+                                            onClick={() => onApprove(request.requesterId || request.id)}
+                                        >
+                                            {intl.formatMessage(messages.approve)}
+                                        </button>
+                                        <button
+                                            className={styles.denyButton}
+                                            type="button"
+                                            // eslint-disable-next-line react/jsx-no-bind
+                                            onClick={() => onDeny(request.requesterId || request.id)}
+                                        >
+                                            {intl.formatMessage(messages.deny)}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                         <ul className={styles.memberList}>
                             {users.map(user => (
                                 <li
@@ -206,6 +322,22 @@ const CollaborationModal = props => {
                             {intl.formatMessage(messages.leave)}
                         </button>
                     </div>
+                ) : waitingForApproval ? (
+                    <div className={styles.waiting}>
+                        <div className={styles.waitingTitle}>
+                            {intl.formatMessage(messages.waitingTitle)}
+                        </div>
+                        <p className={styles.hint}>
+                            {intl.formatMessage(messages.waitingHint)}
+                        </p>
+                        <button
+                            className={styles.secondaryButton}
+                            type="button"
+                            onClick={onCancelWait}
+                        >
+                            {intl.formatMessage(messages.cancel)}
+                        </button>
+                    </div>
                 ) : (
                     <div className={styles.joinForm}>
                         <p className={styles.hint}>
@@ -224,6 +356,33 @@ const CollaborationModal = props => {
                                 onChange={e => setUsername(e.target.value)}
                             />
                         </label>
+                        <div className={styles.privacyRow}>
+                            <span className={styles.label}>
+                                {intl.formatMessage(messages.privacy)}
+                            </span>
+                            <button
+                                className={classNames(
+                                    styles.privacyOption,
+                                    {[styles.privacyOptionActive]: roomPrivacy === 'public'}
+                                )}
+                                type="button"
+                                // eslint-disable-next-line react/jsx-no-bind
+                                onClick={() => setRoomPrivacy('public')}
+                            >
+                                {intl.formatMessage(messages.publicRoom)}
+                            </button>
+                            <button
+                                className={classNames(
+                                    styles.privacyOption,
+                                    {[styles.privacyOptionActive]: roomPrivacy === 'private'}
+                                )}
+                                type="button"
+                                // eslint-disable-next-line react/jsx-no-bind
+                                onClick={() => setRoomPrivacy('private')}
+                            >
+                                {intl.formatMessage(messages.privateRoom)}
+                            </button>
+                        </div>
                         <button
                             className={styles.primaryButton}
                             disabled={isConnecting || !username.trim()}
@@ -310,13 +469,20 @@ CollaborationModal.propTypes = {
         username: PropTypes.string,
         isHost: PropTypes.bool
     })),
+    privacy: PropTypes.string,
+    pendingRequests: PropTypes.array,
+    waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
     defaultUsername: PropTypes.string,
     initialRoomCode: PropTypes.string,
+    onApprove: PropTypes.func,
+    onChangePrivacy: PropTypes.func,
     onClose: PropTypes.func,
     onCreate: PropTypes.func,
+    onDeny: PropTypes.func,
     onJoin: PropTypes.func,
-    onLeave: PropTypes.func
+    onLeave: PropTypes.func,
+    onCancelWait: PropTypes.func
 };
 
 CollaborationModal.defaultProps = {
@@ -324,7 +490,10 @@ CollaborationModal.defaultProps = {
     isConnected: false,
     isConnecting: false,
     isHost: false,
-    users: []
+    users: [],
+    privacy: 'public',
+    pendingRequests: [],
+    waitingForApproval: false
 };
 
 export default injectIntl(CollaborationModal);

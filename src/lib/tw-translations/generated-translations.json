@@ -283,6 +283,15 @@
     "tw.collaboration.joinHint": "输入房间码加入已有的协作房间。",
     "tw.collaboration.error": "无法连接。",
     "tw.collaboration.hostNote": "你是房主，请保持此标签页打开，直到所有人离开。",
-    "tw.collaboration.importBlocked": "协作中不能导入新项目，请先离开房间。"
+    "tw.collaboration.importBlocked": "协作中不能导入新项目，请先离开房间。",
+    "tw.collaboration.public": "公开",
+    "tw.collaboration.private": "私密",
+    "tw.collaboration.privacy": "房间权限",
+    "tw.collaboration.joinRequests": "加入请求",
+    "tw.collaboration.approve": "批准",
+    "tw.collaboration.deny": "拒绝",
+    "tw.collaboration.waitingTitle": "等待房主批准",
+    "tw.collaboration.waitingHint": "房主批准后你就可以一起编辑了。",
+    "tw.collaboration.cancel": "取消"
   }
 }
