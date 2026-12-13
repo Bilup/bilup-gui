@@ -26,11 +26,17 @@ Notes:
 
 ## Collaboration server
 
-Live collaboration uses the separate `bilup-collab` WebSocket relay. For local
-development, start it from `E:\Bilup\bilup-collab` with `pnpm start`; the GUI
-defaults to `ws://127.0.0.1:8787/collab`.
+Live collaboration uses the separate `bilup-collab` WebSocket relay. Deployed
+builds connect to `wss://collab.bilup.org/collab`. On `localhost` and
+`127.0.0.1`, the editor automatically uses the local server at
+`ws://127.0.0.1:8787/collab`; start it from `E:\Bilup\bilup-collab` with
+`pnpm start`.
 
-For a deployed build, define the endpoint before the GUI bundle loads:
+The server reads its deployment settings from `.env`; see
+`bilup-collab/.env.example` for `HOST`, `PORT`, `COLLAB_ALLOWED_ORIGINS`,
+`COLLAB_TOKEN`, and `COLLAB_TRUST_PROXY`.
+
+Override the endpoint before the GUI bundle loads when needed:
 
 ```html
 <script>

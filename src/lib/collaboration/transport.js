@@ -1,7 +1,8 @@
 import Emitter from './emitter.js';
 import {validateEnvelope} from './protocol.js';
 
-const DEFAULT_WS_URL = 'ws://127.0.0.1:8787/collab';
+const PRODUCTION_WS_URL = 'wss://collab.bilup.org/collab';
+const LOCAL_WS_URL = 'ws://127.0.0.1:8787/collab';
 const MAX_RECONNECT_ATTEMPTS = 10;
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 16000;
@@ -16,7 +17,13 @@ const getDefaultUrl = () => {
     if (typeof window !== 'undefined' && window.BILUP_COLLAB_URL) {
         return window.BILUP_COLLAB_URL;
     }
-    return DEFAULT_WS_URL;
+    if (typeof window !== 'undefined' && window.location) {
+        const hostname = window.location.hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') {
+            return LOCAL_WS_URL;
+        }
+    }
+    return PRODUCTION_WS_URL;
 };
 
 const getDefaultToken = () => {
