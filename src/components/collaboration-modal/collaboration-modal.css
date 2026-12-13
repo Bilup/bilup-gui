@@ -1,4 +1,7 @@
 .modalContent {
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    background-color: var(--ui-modal-background);
     color: var(--text-primary);
 }
 
