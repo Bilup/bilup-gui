@@ -31,6 +31,7 @@ const orderToasts = () => {
  * @param {object} options toast options
  * @param {string} options.text text to display
  * @param {string} [options.textColor] CSS color for the text
+ * @param {string} [options.backgroundColor] CSS color for the toast background
  * @param {string} [options.image] image URL or data URI to display alongside the text
  * @param {number} [options.duration] seconds before automatically dismissing; 0 keeps it open
  * @param {boolean} [options.persistent] Whether the toast is persistent
@@ -42,6 +43,7 @@ const orderToasts = () => {
 const showToast = ({
     text = '',
     textColor,
+    backgroundColor,
     image,
     duration,
     persistent = false,
@@ -52,6 +54,7 @@ const showToast = ({
     const toast = document.createElement('div');
     toast.className = `${styles.toast}${persistent ? ` ${styles.persistent}` : ''}`;
     toast.setAttribute('role', 'status');
+    if (backgroundColor) toast.style.backgroundColor = backgroundColor;
 
     if (text) {
         const textElement = document.createElement('div');

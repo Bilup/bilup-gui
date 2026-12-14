@@ -398,6 +398,8 @@ class CollaborationContainer extends React.Component {
         const label = String(ask.key).startsWith('sound:') ? '声音' : '造型';
         const handle = showToast({
             text: `${ask.requesterName || '成员'} 申请编辑这个${label} · 点击同意`,
+            backgroundColor: 'var(--looks-secondary)',
+            textColor: '#fff',
             duration: 15,
             onClick: () => {
                 this._lockTransferToasts.delete(ask.requestId);
