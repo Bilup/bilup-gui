@@ -3,8 +3,6 @@ import React from 'react';
 import {connect} from 'react-redux';
 
 import CollaborationModal from '../components/collaboration-modal/collaboration-modal.jsx';
-import CollaborationFollowing from '../components/collaboration-following/collaboration-following.jsx';
-import CollaborationTransferAsk from '../components/collaboration-transfer-ask/collaboration-transfer-ask.jsx';
 import CollaborationService from '../lib/collaboration/index.js';
 import showToast from '../lib/toast';
 import {activateTab} from '../reducers/editor-tab';
@@ -19,8 +17,6 @@ import {
     setCollaborationError,
     setCollaborationExtensionRequests,
     setCollaborationFollowing,
-    setCollaborationLockTransferAsks,
-    setCollaborationLockTransferPending,
     setCollaborationPendingRequests,
     setCollaborationPrivacy,
     setCollaborationRoom,
@@ -70,6 +66,8 @@ class CollaborationContainer extends React.Component {
         this.mounted = true;
         this.extensionSources = new Map();
         this.knownExtensionRequestIds = new Set();
+        this._followToast = null;
+        this._lockTransferToasts = new Map();
 
         this.handleConnected = this.handleConnected.bind(this);
         this.handleDisconnected = this.handleDisconnected.bind(this);
@@ -91,9 +89,6 @@ class CollaborationContainer extends React.Component {
         this.handleExtensionWaiting = this.handleExtensionWaiting.bind(this);
         this.handleLockTransferAsk = this.handleLockTransferAsk.bind(this);
         this.handleLockTransferResult = this.handleLockTransferResult.bind(this);
-        this.handleLockTransferPending = this.handleLockTransferPending.bind(this);
-        this.handleRespondLockTransfer = this.handleRespondLockTransfer.bind(this);
-        this.handleLockTransferTimeout = this.handleLockTransferTimeout.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
@@ -133,7 +128,6 @@ class CollaborationContainer extends React.Component {
         this.service.on('extension-waiting', this.handleExtensionWaiting);
         this.service.on('edit-lock-transfer-ask', this.handleLockTransferAsk);
         this.service.on('edit-lock-transfer-result', this.handleLockTransferResult);
-        this.service.on('edit-lock-transfer-pending', this.handleLockTransferPending);
         this.syncFromService();
         this.service.setActivity({tab: this.props.activeTabIndex});
     }
@@ -173,7 +167,6 @@ class CollaborationContainer extends React.Component {
         this.service.off('extension-waiting', this.handleExtensionWaiting);
         this.service.off('edit-lock-transfer-ask', this.handleLockTransferAsk);
         this.service.off('edit-lock-transfer-result', this.handleLockTransferResult);
-        this.service.off('edit-lock-transfer-pending', this.handleLockTransferPending);
     }
 
     getUsersWithIdentity () {
@@ -342,6 +335,7 @@ class CollaborationContainer extends React.Component {
         this.service.followUser(userId);
         this.props.onSetFollowing(userId);
         this._lastFollowActivityKey = null;
+        this.showFollowToast(userId);
         let activity = this.service.getRemoteActivity(userId);
         if (!activity) {
             const cursor = this.service.getRemoteCursor(userId);
@@ -350,6 +344,28 @@ class CollaborationContainer extends React.Component {
             }
         }
         this.followActivity(activity, userId);
+    }
+
+    showFollowToast (userId) {
+        this.clearFollowToast();
+        const user = this.props.users.find(item => item.id === userId);
+        this._followToast = showToast({
+            text: `正在跟随 ${user ? user.username : ''}`,
+            persistent: true,
+            duration: 0,
+            buttons: [{
+                label: '停止',
+                dismiss: true,
+                onClick: () => this.handleStopFollowing()
+            }]
+        });
+    }
+
+    clearFollowToast () {
+        if (this._followToast) {
+            this._followToast.dismiss();
+            this._followToast = null;
+        }
     }
 
     handlePresenceActivity (payload) {
@@ -366,6 +382,7 @@ class CollaborationContainer extends React.Component {
         this.service.stopFollowing();
         this.props.onSetFollowing(null);
         this._lastFollowActivityKey = null;
+        this.clearFollowToast();
     }
 
     handleExtensionWaiting () {
@@ -377,19 +394,25 @@ class CollaborationContainer extends React.Component {
 
     handleLockTransferAsk (ask) {
         if (!this.mounted) return;
-        const asks = this.props.lockTransferAsks.filter(item => item.requestId !== ask.requestId);
-        asks.push(ask);
-        this.props.onSetLockTransferAsks(asks);
-    }
-
-    handleLockTransferPending ({key}) {
-        if (!this.mounted) return;
-        this.props.onSetLockTransferPending(key);
+        if (this._lockTransferToasts.has(ask.requestId)) return;
+        const label = String(ask.key).startsWith('sound:') ? '声音' : '造型';
+        const handle = showToast({
+            text: `${ask.requesterName || '成员'} 申请编辑这个${label} · 点击同意`,
+            duration: 15,
+            onClick: () => {
+                this._lockTransferToasts.delete(ask.requestId);
+                this.service.respondEditLockTransfer(ask.requestId, true);
+            },
+            onTimeout: () => {
+                this._lockTransferToasts.delete(ask.requestId);
+                this.service.respondEditLockTransfer(ask.requestId, false);
+            }
+        });
+        this._lockTransferToasts.set(ask.requestId, handle);
     }
 
     handleLockTransferResult ({accepted, reason}) {
         if (!this.mounted) return;
-        this.props.onSetLockTransferPending(null);
         let text = '编辑权限已移交';
         if (!accepted) {
             if (reason === 'timeout') text = '编辑权限申请等待超时';
@@ -397,18 +420,6 @@ class CollaborationContainer extends React.Component {
             else text = '对方拒绝了编辑权限申请';
         }
         showToast({text, duration: 3.5});
-    }
-
-    handleRespondLockTransfer (requestId, accept) {
-        this.service.respondEditLockTransfer(requestId, accept);
-        this.handleLockTransferTimeout(requestId);
-    }
-
-    handleLockTransferTimeout (requestId) {
-        if (!this.mounted) return;
-        this.props.onSetLockTransferAsks(
-            this.props.lockTransferAsks.filter(item => item.requestId !== requestId)
-        );
     }
 
     handlePrivacy (privacy) {
@@ -422,9 +433,7 @@ class CollaborationContainer extends React.Component {
         this.props.onSetUsers(users);
         if (this.props.followingUserId &&
             !users.some(user => user.id === this.props.followingUserId)) {
-            this.service.stopFollowing();
-            this.props.onSetFollowing(null);
-            this._lastFollowActivityKey = null;
+            this.handleStopFollowing();
         }
         // Presence is live-only. Re-publish the host's location when someone
         // joins so the newcomer can jump to or follow the host immediately.
@@ -436,15 +445,24 @@ class CollaborationContainer extends React.Component {
     handleDisconnected () {
         if (!this.mounted) return;
         this.service.stopFollowing();
+        this.clearFollowToast();
+        this.clearLockTransferToasts();
         this.extensionSources.clear();
         this.knownExtensionRequestIds.clear();
         this.props.onReset();
+    }
+
+    clearLockTransferToasts () {
+        this._lockTransferToasts.forEach(handle => handle.dismiss());
+        this._lockTransferToasts.clear();
     }
 
     handleError (payload) {
         if (!this.mounted) return;
         const error = payload && payload.error ? payload.error : payload;
         const code = payload && typeof payload.code === 'number' ? payload.code : null;
+        this.clearFollowToast();
+        this.clearLockTransferToasts();
         this.extensionSources.clear();
         this.props.onReset();
         this.props.onSetError(
@@ -456,12 +474,16 @@ class CollaborationContainer extends React.Component {
     handleKicked (payload) {
         if (!this.mounted) return;
         const reason = payload && payload.reason ? payload.reason : 'You were removed from the room.';
+        this.clearFollowToast();
+        this.clearLockTransferToasts();
         showToast({text: reason, textColor: '#ff6b6b', duration: 4});
         this.props.onReset();
     }
 
     handleHostLeft () {
         if (!this.mounted) return;
+        this.clearFollowToast();
+        this.clearLockTransferToasts();
         showToast({text: 'The host left the room.', textColor: '#ff6b6b', duration: 4});
         this.props.onReset();
     }
@@ -533,7 +555,6 @@ class CollaborationContainer extends React.Component {
     }
 
     render () {
-        const followedUser = this.props.users.find(user => user.id === this.props.followingUserId);
         return (
             <React.Fragment>
                 <CollaborationModal
@@ -565,18 +586,6 @@ class CollaborationContainer extends React.Component {
                     onLeave={this.handleLeave}
                     onCancelWait={this.handleCancelWait}
                 />
-                {followedUser ? (
-                    <CollaborationFollowing
-                        username={followedUser.username}
-                        onStop={this.handleStopFollowing}
-                    />
-                ) : null}
-                <CollaborationTransferAsk
-                    asks={this.props.lockTransferAsks}
-                    onRespond={this.handleRespondLockTransfer}
-                    onTimeout={this.handleLockTransferTimeout}
-                    raised={Boolean(followedUser)}
-                />
             </React.Fragment>
         );
     }
@@ -595,7 +604,6 @@ CollaborationContainer.propTypes = {
     extensionRequests: PropTypes.array,
     selfId: PropTypes.string,
     followingUserId: PropTypes.string,
-    lockTransferAsks: PropTypes.array,
     vm: PropTypes.object,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
@@ -615,8 +623,6 @@ CollaborationContainer.propTypes = {
     onSetEditLocks: PropTypes.func,
     onSetSelfId: PropTypes.func,
     onSetFollowing: PropTypes.func,
-    onSetLockTransferAsks: PropTypes.func,
-    onSetLockTransferPending: PropTypes.func,
     onActivateTab: PropTypes.func,
     onReset: PropTypes.func
 };
@@ -635,7 +641,6 @@ const mapStateToProps = state => {
         extensionRequests: collaboration.extensionRequests,
         selfId: collaboration.selfId,
         followingUserId: collaboration.followingUserId,
-        lockTransferAsks: collaboration.lockTransferAsks,
         vm: state.scratchGui.vm,
         waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
@@ -660,8 +665,6 @@ const mapDispatchToProps = dispatch => ({
     onSetEditLocks: locks => dispatch(setCollaborationEditLocks(locks)),
     onSetSelfId: selfId => dispatch(setCollaborationSelfId(selfId)),
     onSetFollowing: userId => dispatch(setCollaborationFollowing(userId)),
-    onSetLockTransferAsks: asks => dispatch(setCollaborationLockTransferAsks(asks)),
-    onSetLockTransferPending: key => dispatch(setCollaborationLockTransferPending(key)),
     onActivateTab: tab => dispatch(activateTab(tab)),
     onReset: () => dispatch(resetCollaboration())
 });

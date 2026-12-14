@@ -347,6 +347,10 @@
     "tw.collaboration.transferRejected": "对方拒绝了编辑权限申请",
     "tw.collaboration.transferTimeout": "编辑权限申请等待超时",
     "tw.collaboration.transferOwnerLeft": "当前编辑者已离开",
-    "tw.collaboration.transferSent": "已发送编辑权限申请"
+    "tw.collaboration.transferSent": "已发送编辑权限申请",
+    "tw.collaboration.editLockNoticeCostume": "{owner} 正在编辑造型",
+    "tw.collaboration.editLockNoticeSound": "{owner} 正在编辑声音",
+    "tw.collaboration.transferRequestShort": "申请",
+    "tw.collaboration.transferIgnoreShort": "忽略"
   }
 }
