@@ -58,6 +58,16 @@
     line-height: 1.45;
 }
 
+.usernameNote {
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ui-black-transparent);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
 .label {
     display: block;
     margin-bottom: 4px;

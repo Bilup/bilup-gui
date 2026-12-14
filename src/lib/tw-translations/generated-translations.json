@@ -273,7 +273,7 @@
     "tw.collaboration.join": "加入房间",
     "tw.collaboration.leave": "离开房间",
     "tw.collaboration.roomCode": "房间码",
-    "tw.collaboration.username": "你的名字",
+    "tw.collaboration.username": "将使用当前用户名：{username}",
     "tw.collaboration.members": "房间成员",
     "tw.collaboration.host": "房主",
     "tw.collaboration.connecting": "连接中……",
@@ -351,6 +351,7 @@
     "tw.collaboration.editLockNoticeCostume": "{owner} 正在编辑造型",
     "tw.collaboration.editLockNoticeSound": "{owner} 正在编辑声音",
     "tw.collaboration.transferRequestShort": "申请",
-    "tw.collaboration.transferIgnoreShort": "忽略"
+    "tw.collaboration.transferIgnoreShort": "忽略",
+    "tw.collaboration.noUsername": "当前编辑器未设置用户名。"
   }
 }

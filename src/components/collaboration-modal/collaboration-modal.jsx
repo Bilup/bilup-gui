@@ -7,6 +7,7 @@ import {Copy, Eye, EyeOff, LogIn, LogOut, Plus} from 'lucide-react';
 import Modal from '../../containers/modal.jsx';
 import showToast from '../../lib/toast';
 import {ERROR} from '../../lib/collaboration/error-codes.js';
+import {avatarColor} from '../../lib/collaboration/avatar.js';
 
 import styles from './collaboration-modal.css';
 
@@ -47,9 +48,14 @@ const messages = defineMessages({
         id: 'tw.collaboration.copiedRoomCode'
     },
     username: {
-        defaultMessage: 'Your name',
-        description: 'Label for the collaboration display name input',
+        defaultMessage: 'Using your username: {username}',
+        description: 'Notice that collaboration uses the editor username',
         id: 'tw.collaboration.username'
+    },
+    noUsername: {
+        defaultMessage: 'No username is set in this editor.',
+        description: 'Notice shown when the editor has no username to use for collaboration',
+        id: 'tw.collaboration.noUsername'
     },
     members: {
         defaultMessage: 'In this room',
@@ -348,7 +354,7 @@ const CollaborationModal = props => {
         onCancelWait
     } = props;
 
-    const [username, setUsername] = useState(defaultUsername || '');
+    const currentUsername = (defaultUsername || '').trim();
     const [roomCode, setRoomCode] = useState('');
     const [roomPrivacy, setRoomPrivacy] = useState(privacy || 'public');
 
@@ -356,13 +362,13 @@ const CollaborationModal = props => {
 
     const submitJoin = e => {
         e.preventDefault();
-        if (isConnecting || !username.trim() || !roomCode.trim()) return;
-        onJoin(roomCode.trim().toLowerCase(), username.trim());
+        if (isConnecting || !currentUsername || !roomCode.trim()) return;
+        onJoin(roomCode.trim().toLowerCase(), currentUsername);
     };
 
     const submitCreate = () => {
-        if (isConnecting || !username.trim()) return;
-        onCreate(makeRoomCode(), username.trim(), roomPrivacy);
+        if (isConnecting || !currentUsername) return;
+        onCreate(makeRoomCode(), currentUsername, roomPrivacy);
     };
 
     const copyRoomCode = async () => {
@@ -561,7 +567,7 @@ const CollaborationModal = props => {
                                 >
                                     <span
                                         className={styles.avatar}
-                                        style={{backgroundColor: `hsl(${user.id.charCodeAt(1) * 37 % 360}, 55%, 45%)`}}
+                                        style={{backgroundColor: avatarColor(user.username)}}
                                     >
                                         {initials(user.username)}
                                     </span>
@@ -649,19 +655,11 @@ const CollaborationModal = props => {
                         <p className={styles.hint}>
                             {intl.formatMessage(messages.createHint)}
                         </p>
-                        <label className={styles.field}>
-                            <span className={styles.label}>
-                                {intl.formatMessage(messages.username)}
-                            </span>
-                            <input
-                                className={styles.input}
-                                maxLength={60}
-                                type="text"
-                                value={username}
-                                // eslint-disable-next-line react/jsx-no-bind
-                                onChange={e => setUsername(e.target.value)}
-                            />
-                        </label>
+                        <p className={styles.usernameNote}>
+                            {currentUsername ?
+                                intl.formatMessage(messages.username, {username: currentUsername}) :
+                                intl.formatMessage(messages.noUsername)}
+                        </p>
                         <div className={styles.privacyRow}>
                             <span className={styles.label}>
                                 {intl.formatMessage(messages.privacy)}
@@ -691,7 +689,7 @@ const CollaborationModal = props => {
                         </div>
                         <button
                             className={styles.primaryButton}
-                            disabled={isConnecting || !username.trim()}
+                            disabled={isConnecting || !currentUsername}
                             type="button"
                             // eslint-disable-next-line react/jsx-no-bind
                             onClick={submitCreate}
@@ -726,7 +724,7 @@ const CollaborationModal = props => {
                             </label>
                             <button
                                 className={styles.secondaryButton}
-                                disabled={isConnecting || !username.trim() || !roomCode.trim()}
+                                disabled={isConnecting || !currentUsername || !roomCode.trim()}
                                 type="submit"
                             >
                                 <LogIn size={16} />

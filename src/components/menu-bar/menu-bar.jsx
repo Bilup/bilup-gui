@@ -17,6 +17,7 @@ import ShareButton from './share-button.jsx';
 import {ComingSoonTooltip} from '../coming-soon/coming-soon.jsx';
 import ProjectWatcher from '../../containers/project-watcher.jsx';
 import MenuBarMenu from './menu-bar-menu.jsx';
+import {avatarColor} from '../../lib/collaboration/avatar.js';
 import MenuLabel from './tw-menu-label.jsx';
 import {MenuItem, MenuSection} from '../menu/menu.jsx';
 import ProjectTitleInput from './project-title-input.jsx';
@@ -196,7 +197,6 @@ MenuItemLink.propTypes = {
 const collabInitial = username => (username || '?').trim()
     .charAt(0)
     .toUpperCase();
-const collabHue = index => ((index * 67) + 190) % 360;
 
 class MenuBar extends React.Component {
     constructor (props) {
@@ -966,11 +966,11 @@ class MenuBar extends React.Component {
                                 />
                                 {this.props.collaborationConnected && (
                                     <span className={styles.collaborationFaces}>
-                                        {this.props.collaborationUsers.slice(0, 3).map((user, index) => (
+                                        {this.props.collaborationUsers.slice(0, 3).map(user => (
                                             <span
                                                 className={styles.collaborationFace}
                                                 key={user.id}
-                                                style={{backgroundColor: `hsl(${collabHue(index)}, 55%, 45%)`}}
+                                                style={{backgroundColor: avatarColor(user.username)}}
                                                 title={user.username}
                                             >
                                                 {collabInitial(user.username)}
