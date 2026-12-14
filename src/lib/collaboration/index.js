@@ -12,7 +12,7 @@ import PresenceChannel from './presence.js';
 import CursorOverlay from './cursor-overlay.js';
 import {getAssetData, storeAssetData, hasAssetData, clearAssetCache} from './vm-assets.js';
 import {avatarForCollabUser} from './avatar.js';
-import {CTRL, makeCtrl} from './protocol.js';
+import {CTRL, OP, makeCtrl} from './protocol.js';
 import RestorePointAPI from '../tw-restore-point-api.js';
 
 /**
@@ -165,9 +165,13 @@ class CollabService extends Emitter {
             'extension-requests-updated': 'extension-requests-updated',
             'edit-locks-updated': 'edit-locks-updated',
             'edit-lock-denied': 'edit-lock-denied',
+            'edit-lock-transfer-ask': 'edit-lock-transfer-ask',
+            'edit-lock-transfer-result': 'edit-lock-transfer-result',
             'session-ready': 'session-ready'
         });
-        session.on('op-applied', () => this._projectChanged());
+        session.on('op-applied', () => {
+            this._projectChanged();
+        });
 
         this._transport.on('fatal', ({error}) => {
             this.emit('connection-failed', {
@@ -227,7 +231,9 @@ class CollabService extends Emitter {
             'reconnecting': 'reconnecting',
             'reconnected': 'reconnected',
             'edit-locks-updated': 'edit-locks-updated',
-            'edit-lock-denied': 'edit-lock-denied'
+            'edit-lock-denied': 'edit-lock-denied',
+            'edit-lock-transfer-ask': 'edit-lock-transfer-ask',
+            'edit-lock-transfer-result': 'edit-lock-transfer-result'
         });
 
         session.on('join-approved', () => {
@@ -253,7 +259,9 @@ class CollabService extends Emitter {
             this.emit('host-left');
             this.disconnect();
         });
-        session.on('op-applied', () => this._projectChanged());
+        session.on('op-applied', () => {
+            this._projectChanged();
+        });
         session.on('op-rejected', () => {
             // Our op was invalid against host state; re-onboard to be safe.
             if (this._snapshot) this._snapshot.requestResync();
@@ -297,6 +305,7 @@ class CollabService extends Emitter {
         source.on('edit-locks-updated', ({locks}) => {
             this._editLocks = locks;
         });
+        source.on('asset-applied', envelope => this._emitAssetUpdate(envelope));
         Object.keys(eventMap).forEach(from => {
             source.on(from, (...args) => this.emit(eventMap[from], ...args));
         });
@@ -419,6 +428,17 @@ class CollabService extends Emitter {
         if (this.vm && this.vm.runtime) {
             this.vm.runtime.emitProjectChanged();
         }
+    }
+
+    _emitAssetUpdate (envelope) {
+        if (!envelope || (envelope.type !== OP.COSTUME_UPDATE &&
+            envelope.type !== OP.SOUND_UPDATE)) {
+            return;
+        }
+        this.emit('asset-updated', {
+            type: envelope.type,
+            payload: envelope.payload
+        });
     }
 
     /**
@@ -679,6 +699,25 @@ class CollabService extends Emitter {
             this._session.grantEditLock(this._session.id, key, targetId);
         } else {
             this._session.grantEditLock(key, targetId);
+        }
+    }
+
+    requestEditLockTransfer (key) {
+        if (!this._session || !this.isConnected) return;
+        if (this.isHost) {
+            this._session.requestEditLockTransfer(this._session.id, key);
+        } else {
+            this._session.requestEditLockTransfer(key);
+        }
+        this.emit('edit-lock-transfer-pending', {key});
+    }
+
+    respondEditLockTransfer (requestId, accept) {
+        if (!this._session || !this.isConnected) return;
+        if (this.isHost) {
+            this._session.respondEditLockTransfer(this._session.id, requestId, accept);
+        } else {
+            this._session.respondEditLockTransfer(requestId, accept);
         }
     }
 

@@ -13,6 +13,7 @@ import {
 
 const OP_LOG_SIZE = 512;
 const MAX_LOCKS_PER_PEER = 4;
+const LOCK_TRANSFER_TIMEOUT_MS = 15000;
 // How long a kicked peer stays blacklisted. The kicked client stops its own
 // redial loop, but the ban backstops the (rare) case where the KICK message
 // is lost in the channel close, so the peer cannot silently re-join.
@@ -65,6 +66,8 @@ class HostSession extends Emitter {
         this.extensionRequests = new Map();
         this._extensionRequestsByPeer = new Map();
         this.editLocks = new Map();
+        this.lockTransferRequests = new Map();
+        this._lockTransferCounter = 0;
         this.presenceCache = new Map();
         this._extensionRequestCounter = 0;
         this._proposalQueues = new Map();
@@ -116,6 +119,10 @@ class HostSession extends Emitter {
         this.extensionRequests.clear();
         this._extensionRequestsByPeer.clear();
         this.editLocks.clear();
+        for (const request of this.lockTransferRequests.values()) {
+            if (request.timer) clearTimeout(request.timer);
+        }
+        this.lockTransferRequests.clear();
         this._proposalQueues.clear();
         this._bannedPeers.clear();
         this.removeAllListeners();
@@ -376,9 +383,18 @@ class HostSession extends Emitter {
             this.releaseEditLock(peerId, envelope.payload.key);
             break;
         }
-        case CTRL.EDIT_LOCK_GRANT: {
+        case CTRL.EDIT_LOCK_TRANSFER_REQUEST: {
             if (!this.isClientApproved(peerId)) return;
-            this.grantEditLock(peerId, envelope.payload.key, envelope.payload.targetId);
+            this.requestEditLockTransfer(peerId, envelope.payload.key);
+            break;
+        }
+        case CTRL.EDIT_LOCK_TRANSFER_RESPONSE: {
+            if (!this.isClientApproved(peerId)) return;
+            this.respondEditLockTransfer(
+                peerId,
+                envelope.payload.requestId,
+                envelope.payload.accept
+            );
             break;
         }
         case CTRL.OPS_REQUEST: {
@@ -560,6 +576,122 @@ class HostSession extends Emitter {
         return true;
     }
 
+    _sendLockTransferResult (request, accepted, reason = '') {
+        const payload = {
+            requestId: request.requestId,
+            key: request.key,
+            accepted: Boolean(accepted),
+            reason
+        };
+        if (request.requesterId === this.id) {
+            this.emit('edit-lock-transfer-result', Object.assign({
+                requesterId: request.requesterId
+            }, payload));
+        } else {
+            this.transport.send(
+                request.requesterId,
+                makeCtrl(CTRL.EDIT_LOCK_TRANSFER_RESULT, payload)
+            );
+        }
+    }
+
+    requestEditLockTransfer (peerId, key) {
+        if (!this.isClientApproved(peerId) && peerId !== this.id) return false;
+        const lock = this.editLocks.get(key);
+        if (!lock || lock.ownerId === peerId) {
+            const requestId = `transfer_${++this._lockTransferCounter}`;
+            const request = {
+                requestId,
+                key,
+                requesterId: peerId,
+                ownerId: lock ? lock.ownerId : peerId
+            };
+            this._sendLockTransferResult(
+                request,
+                false,
+                lock ? 'already-owner' : 'not-locked'
+            );
+            return false;
+        }
+        for (const existing of this.lockTransferRequests.values()) {
+            if (existing.key === key && existing.requesterId === peerId) return true;
+        }
+        const requester = this.users.get(peerId);
+        const requestId = `transfer_${++this._lockTransferCounter}`;
+        const expiresAt = Date.now() + LOCK_TRANSFER_TIMEOUT_MS;
+        const request = {
+            requestId,
+            key,
+            ownerId: lock.ownerId,
+            requesterId: peerId,
+            requesterName: requester ? requester.username : '',
+            expiresAt,
+            timer: null
+        };
+        request.timer = setTimeout(() => {
+            this.respondEditLockTransfer(request.ownerId, requestId, false, 'timeout');
+        }, LOCK_TRANSFER_TIMEOUT_MS);
+        this.lockTransferRequests.set(requestId, request);
+        const ask = {
+            requestId,
+            key,
+            requesterId: peerId,
+            requesterName: request.requesterName,
+            expiresAt
+        };
+        if (lock.ownerId === this.id) {
+            this.emit('edit-lock-transfer-ask', ask);
+        } else {
+            this.transport.send(
+                lock.ownerId,
+                makeCtrl(CTRL.EDIT_LOCK_TRANSFER_ASK, ask)
+            );
+        }
+        return true;
+    }
+
+    respondEditLockTransfer (peerId, requestId, accept, reason = '') {
+        const request = this.lockTransferRequests.get(requestId);
+        if (!request) return false;
+        if (peerId !== request.ownerId && peerId !== this.id) return false;
+        if (request.timer) clearTimeout(request.timer);
+        this.lockTransferRequests.delete(requestId);
+        const lock = this.editLocks.get(request.key);
+        let accepted = Boolean(accept);
+        if (accepted && (!lock || lock.ownerId !== request.ownerId)) {
+            accepted = false;
+        }
+        if (accepted) {
+            const target = this.users.get(request.requesterId);
+            if (target) {
+                this.editLocks.set(request.key, {
+                    ownerId: request.requesterId,
+                    ownerName: target.username
+                });
+                this._broadcastEditLocks();
+            } else {
+                accepted = false;
+            }
+        }
+        this._sendLockTransferResult(
+            request,
+            accepted,
+            accepted ? '' : (reason || 'rejected')
+        );
+        return accepted;
+    }
+
+    _cancelPeerLockTransfers (peerId) {
+        for (const request of Array.from(this.lockTransferRequests.values())) {
+            if (request.requesterId !== peerId && request.ownerId !== peerId) continue;
+            if (request.timer) clearTimeout(request.timer);
+            this.lockTransferRequests.delete(request.requestId);
+            if (request.ownerId === peerId && request.requesterId !== peerId) {
+                this._sendLockTransferResult(request, false, 'owner-left');
+            }
+        }
+    }
+
     _clearPeerPresence (peerId) {
         this.presenceCache.delete(peerId);
     }
@@ -601,13 +733,14 @@ class HostSession extends Emitter {
     }
 
     _applyClientOp (peerId, envelope) {
+        let applied;
         try {
             // Validate/apply first: host order is definitional, and a
             // failing op must not consume a sequence number.
             if (typeof this.applier.validate === 'function') {
                 this.applier.validate(envelope.type, envelope.payload);
             }
-            this.applier.apply(envelope.type, envelope.payload, {clientId: peerId});
+            applied = this.applier.apply(envelope.type, envelope.payload, {clientId: peerId});
         } catch (error) {
             this.transport.send(peerId, makeReject(
                 envelope.clientOpId,
@@ -623,6 +756,9 @@ class HostSession extends Emitter {
         this._appendToLog(op);
         this.transport.broadcast(op);
         this.emit('op-applied', op);
+        if (op.type === OP.COSTUME_UPDATE || op.type === OP.SOUND_UPDATE) {
+            Promise.resolve(applied).then(() => this.emit('asset-applied', op));
+        }
         return op;
     }
 
@@ -729,6 +865,7 @@ class HostSession extends Emitter {
         this._clearPeerExtensionRequests(peerId);
         this._clearPeerEditLocks(peerId);
         this._clearPeerPresence(peerId);
+        this._cancelPeerLockTransfers(peerId);
         const request = this.pendingJoinRequests.get(peerId);
         if (request) {
             this.pendingJoinRequests.delete(peerId);
@@ -745,6 +882,7 @@ class HostSession extends Emitter {
         this._clearPeerExtensionRequests(peerId);
         this._clearPeerEditLocks(peerId);
         this._clearPeerPresence(peerId);
+        this._cancelPeerLockTransfers(peerId);
         const user = this.users.get(peerId);
         if (!user) return;
         this.users.delete(peerId);

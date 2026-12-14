@@ -123,7 +123,14 @@ test('costume/sound edit locks are exclusive and can be handed over', async t =>
     room.hub.flush();
     assert.equal(room.host.session.getEditLocks()[0].ownerId, first.id);
 
-    first.session.grantEditLock(key, second.id);
+    let ask = null;
+    first.session.on('edit-lock-transfer-ask', payload => {
+        ask = payload;
+    });
+    second.session.requestEditLockTransfer(key);
+    room.hub.flush();
+    assert.ok(ask);
+    first.session.respondEditLockTransfer(ask.requestId, true);
     room.hub.flush();
     assert.equal(room.host.session.getEditLocks()[0].ownerId, second.id);
 
@@ -134,6 +141,51 @@ test('costume/sound edit locks are exclusive and can be handed over', async t =>
     const firstOwned = room.host.session.getEditLocks()
         .filter(lock => lock.ownerId === first.id);
     assert.ok(firstOwned.length <= 4);
+});
+
+test('edit lock transfer requires the current owner to accept', async t => {
+    const room = await createRoom({clientCount: 2});
+    t.after(() => room.destroy());
+
+    const second = room.clients[1];
+    const key = 'costume:sprite1:0';
+    room.host.session.requestEditLock(room.host.id, key);
+    room.hub.flush();
+
+    let ask = null;
+    room.host.session.on('edit-lock-transfer-ask', payload => {
+        ask = payload;
+    });
+    second.session.requestEditLockTransfer(key);
+    room.hub.flush();
+    assert.ok(ask);
+    assert.equal(ask.requesterId, second.id);
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, room.host.id);
+
+    assert.equal(room.host.session.respondEditLockTransfer(room.host.id, ask.requestId, true), true);
+    room.hub.flush();
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, second.id);
+});
+
+test('edit lock transfer can be rejected without changing the owner', async t => {
+    const room = await createRoom({clientCount: 2});
+    t.after(() => room.destroy());
+
+    const second = room.clients[1];
+    const key = 'sound:sprite1:0';
+    room.host.session.requestEditLock(room.host.id, key);
+    room.hub.flush();
+
+    let ask = null;
+    room.host.session.on('edit-lock-transfer-ask', payload => {
+        ask = payload;
+    });
+    second.session.requestEditLockTransfer(key);
+    room.hub.flush();
+    assert.ok(ask);
+    assert.equal(room.host.session.respondEditLockTransfer(room.host.id, ask.requestId, false), false);
+    room.hub.flush();
+    assert.equal(room.host.session.getEditLocks()[0].ownerId, room.host.id);
 });
 
 test('a deferred extension proposal loads on the member after approval', async t => {

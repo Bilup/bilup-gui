@@ -69,6 +69,10 @@ const CTRL = {
     EDIT_LOCK_GRANT: 'edit-lock-grant',
     EDIT_LOCK_STATE: 'edit-lock-state',
     EDIT_LOCK_DENIED: 'edit-lock-denied',
+    EDIT_LOCK_TRANSFER_REQUEST: 'edit-lock-transfer-request',
+    EDIT_LOCK_TRANSFER_ASK: 'edit-lock-transfer-ask',
+    EDIT_LOCK_TRANSFER_RESPONSE: 'edit-lock-transfer-response',
+    EDIT_LOCK_TRANSFER_RESULT: 'edit-lock-transfer-result',
     OPS_REQUEST: 'ops-request',
     RESYNC_REQUIRED: 'resync-required',
     SESSION_READY: 'session-ready',
@@ -521,6 +525,35 @@ const PAYLOAD_VALIDATORS = {
                 return 'edit-lock-state contains an invalid lock';
             }
         }
+        return null;
+    },
+    [CTRL.EDIT_LOCK_TRANSFER_REQUEST]: payload =>
+        (isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY) ?
+            null : 'edit-lock-transfer-request requires key'),
+    [CTRL.EDIT_LOCK_TRANSFER_ASK]: payload => {
+        if (!isNonEmptyString(payload.requestId, LIMITS.MAX_ID)) return 'transfer-ask requires requestId';
+        if (!isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY)) return 'transfer-ask requires key';
+        if (!isNonEmptyString(payload.requesterId, LIMITS.MAX_ID)) return 'transfer-ask requires requesterId';
+        if (!isOptionalString(payload.requesterName, LIMITS.MAX_USERNAME)) {
+            return 'transfer-ask invalid requesterName';
+        }
+        if (typeof payload.expiresAt !== 'number' || !isFiniteNumber(payload.expiresAt)) {
+            return 'transfer-ask requires expiresAt';
+        }
+        return null;
+    },
+    [CTRL.EDIT_LOCK_TRANSFER_RESPONSE]: payload => {
+        if (!isNonEmptyString(payload.requestId, LIMITS.MAX_ID)) {
+            return 'transfer-response requires requestId';
+        }
+        if (typeof payload.accept !== 'boolean') return 'transfer-response requires accept';
+        return null;
+    },
+    [CTRL.EDIT_LOCK_TRANSFER_RESULT]: payload => {
+        if (!isNonEmptyString(payload.requestId, LIMITS.MAX_ID)) return 'transfer-result requires requestId';
+        if (!isNonEmptyString(payload.key, LIMITS.MAX_LOCK_KEY)) return 'transfer-result requires key';
+        if (typeof payload.accepted !== 'boolean') return 'transfer-result requires accepted';
+        if (!isOptionalString(payload.reason, LIMITS.MAX_REASON)) return 'transfer-result invalid reason';
         return null;
     },
 

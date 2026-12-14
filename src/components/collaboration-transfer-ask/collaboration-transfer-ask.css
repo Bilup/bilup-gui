@@ -1,0 +1,52 @@
+.banner {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--ui-black-transparent);
+    border-radius: 12px;
+    background: var(--ui-tertiary);
+    color: var(--text-primary);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    font-size: 0.8rem;
+    transform: translateX(-50%);
+}
+
+.raised {
+    bottom: 70px;
+}
+
+.request {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.text {
+    flex: 1;
+}
+
+.acceptButton,
+.rejectButton {
+    padding: 4px 9px;
+    border: none;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.acceptButton {
+    background: var(--looks-secondary);
+    color: #fff;
+}
+
+.rejectButton {
+    background: var(--ui-black-transparent);
+    color: var(--text-primary);
+}

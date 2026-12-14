@@ -3,7 +3,7 @@
     inset: 0;
     z-index: 20;
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: center;
     padding: 12px;
     background: rgba(0, 0, 0, 0.04);
@@ -37,8 +37,8 @@
 
 .ownerCard {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
+    bottom: 12px;
+    left: 50%;
     z-index: 30;
     display: flex;
     flex-direction: column;
@@ -50,6 +50,7 @@
     background: var(--ui-tertiary);
     color: var(--text-primary);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    transform: translateX(-50%);
 }
 
 .ownerTitle {
@@ -83,4 +84,20 @@
 
 .handoffButton:hover {
     background: var(--ui-black-transparent);
+}
+
+.requestButton {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: var(--looks-secondary);
+    color: #fff;
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.requestButton:disabled {
+    cursor: wait;
+    opacity: 0.55;
 }

@@ -9,8 +9,8 @@ const CollaborationEditLock = ({
     ownerName,
     resourceType,
     isOwner,
-    otherUsers,
-    onGrant
+    onRequest,
+    requestPending
 }) => {
     if (isOwner) {
         return (
@@ -31,26 +31,6 @@ const CollaborationEditLock = ({
                         />
                     )}
                 </div>
-                {otherUsers.length > 0 ? (
-                    <div className={styles.lockActions}>
-                        {otherUsers.map(user => (
-                            <button
-                                className={styles.handoffButton}
-                                key={user.id}
-                                type="button"
-                                // eslint-disable-next-line react/jsx-no-bind
-                                onClick={() => onGrant(user.id)}
-                            >
-                                <FormattedMessage
-                                    defaultMessage="Give to {username}"
-                                    description="Button that hands costume or sound editing rights to a collaborator"
-                                    id="tw.collaboration.giveEditingRightsTo"
-                                    values={{username: user.username}}
-                                />
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
             </div>
         );
     }
@@ -85,6 +65,26 @@ const CollaborationEditLock = ({
                         id="tw.collaboration.editLockHint"
                     />
                 </div>
+                <button
+                    className={styles.requestButton}
+                    disabled={requestPending}
+                    type="button"
+                    onClick={onRequest}
+                >
+                    {requestPending ? (
+                        <FormattedMessage
+                            defaultMessage="Waiting for reply…"
+                            description="Status while waiting for an editing-rights request"
+                            id="tw.collaboration.transferRequesting"
+                        />
+                    ) : (
+                        <FormattedMessage
+                            defaultMessage="Request edit"
+                            description="Button that asks the current editor for editing rights"
+                            id="tw.collaboration.transferRequest"
+                        />
+                    )}
+                </button>
             </div>
         </div>
     );
@@ -94,16 +94,16 @@ CollaborationEditLock.propTypes = {
     ownerName: PropTypes.string,
     resourceType: PropTypes.oneOf(['costume', 'sound']),
     isOwner: PropTypes.bool,
-    otherUsers: PropTypes.array,
-    onGrant: PropTypes.func
+    onRequest: PropTypes.func,
+    requestPending: PropTypes.bool
 };
 
 CollaborationEditLock.defaultProps = {
     ownerName: '',
     resourceType: 'costume',
     isOwner: false,
-    otherUsers: [],
-    onGrant: () => {}
+    onRequest: () => {},
+    requestPending: false
 };
 
 export default CollaborationEditLock;

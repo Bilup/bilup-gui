@@ -26,6 +26,7 @@ import {
     SOUNDS_TAB_INDEX
 } from '../reducers/editor-tab';
 import CollaborationService from '../lib/collaboration/index.js';
+import {OP} from '../lib/collaboration/protocol.js';
 import CollaborationEditLock from '../components/collaboration-edit-lock/collaboration-edit-lock.jsx';
 import styles from './costume-tab.css';
 
@@ -88,7 +89,8 @@ class CostumeTab extends React.Component {
             'handleDrop',
             'setFileInput',
             'handleFocusAsset',
-            'handlePresenceActivity'
+            'handlePresenceActivity',
+            'handleAssetUpdated'
         ]);
         const {
             editingTarget,
@@ -134,10 +136,30 @@ class CostumeTab extends React.Component {
         this.reportActivity();
         CollaborationService.getInstance().on('focus-asset', this.handleFocusAsset);
         CollaborationService.getInstance().on('presence-editing-changed', this.handlePresenceActivity);
+        CollaborationService.getInstance().on('asset-updated', this.handleAssetUpdated);
     }
     componentWillUnmount () {
         CollaborationService.getInstance().off('focus-asset', this.handleFocusAsset);
         CollaborationService.getInstance().off('presence-editing-changed', this.handlePresenceActivity);
+        CollaborationService.getInstance().off('asset-updated', this.handleAssetUpdated);
+        if (this._assetReloadTimer) clearTimeout(this._assetReloadTimer);
+    }
+    handleAssetUpdated ({type, payload}) {
+        if (type !== OP.COSTUME_UPDATE || !payload ||
+            payload.targetId !== this.props.editingTarget ||
+            payload.index !== this.state.selectedCostumeIndex) {
+            return;
+        }
+        const prefix = `costume:${payload.targetId}:`;
+        const lockedByOther = this.props.editLocks.some(lock =>
+            lock.ownerId !== this.props.collaborationSelfId &&
+            lock.key.startsWith(prefix));
+        if (!lockedByOther) return;
+        if (this._assetReloadTimer) clearTimeout(this._assetReloadTimer);
+        this._assetReloadTimer = setTimeout(() => {
+            this._assetReloadTimer = null;
+            this.setState(prev => ({editorRevision: (prev.editorRevision || 0) + 1}));
+        }, 80);
     }
     handleFocusAsset ({targetId, tab, assetIndex}) {
         if (tab !== COSTUMES_TAB_INDEX || targetId !== this.props.editingTarget) return;
@@ -332,8 +354,6 @@ class CostumeTab extends React.Component {
         const editLock = this.props.editLocks.find(lock => lock.key === lockKey);
         const isOwner = Boolean(editLock &&
             editLock.ownerId === this.props.collaborationSelfId);
-        const otherUsers = this.props.collaborationUsers
-            .filter(user => user.id !== this.props.collaborationSelfId);
 
         const addLibraryMessage = isStage ? messages.addLibraryBackdropMsg : messages.addLibraryCostumeMsg;
         const addFileMessage = isStage ? messages.addFileBackdropMsg : messages.addFileCostumeMsg;
@@ -392,20 +412,24 @@ class CostumeTab extends React.Component {
                 onItemClick={this.handleSelectCostume}
             >
                 {target.costumes ?
-                    <div className={styles.editorWrapper}>
+                    <div
+                        className={styles.editorWrapper}
+                        data-asset-revision={this.state.editorRevision || 0}
+                    >
                         {editLock ? (
                             <CollaborationEditLock
                                 isOwner={isOwner}
-                                otherUsers={otherUsers}
                                 ownerName={editLock.ownerName}
+                                requestPending={this.props.lockTransferPendingKey === editLock.key}
                                 resourceType="costume"
                                 // eslint-disable-next-line react/jsx-no-bind
-                                onGrant={userId => CollaborationService
+                                onRequest={() => CollaborationService
                                     .getInstance()
-                                    .grantEditLock(editLock.key, userId)}
+                                    .requestEditLockTransfer(editLock.key)}
                             />
                         ) : null}
                         <PaintEditorWrapper
+                            key={`${this.state.selectedCostumeIndex}:${this.state.editorRevision || 0}`}
                             selectedCostumeIndex={this.state.selectedCostumeIndex}
                         />
                     </div> :
@@ -421,7 +445,7 @@ CostumeTab.propTypes = {
     editingTarget: PropTypes.string,
     editLocks: PropTypes.array,
     collaborationSelfId: PropTypes.string,
-    collaborationUsers: PropTypes.array,
+    lockTransferPendingKey: PropTypes.string,
     collaborationConnected: PropTypes.bool,
     intl: intlShape,
     isRtl: PropTypes.bool,
@@ -455,7 +479,7 @@ const mapStateToProps = state => ({
     dragging: state.scratchGui.assetDrag.dragging,
     editLocks: state.scratchGui.collaboration.editLocks,
     collaborationSelfId: state.scratchGui.collaboration.selfId,
-    collaborationUsers: state.scratchGui.collaboration.users,
+    lockTransferPendingKey: state.scratchGui.collaboration.lockTransferPendingKey,
     collaborationConnected: state.scratchGui.collaboration.isConnected
 });
 

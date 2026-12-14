@@ -336,6 +336,17 @@
     "tw.collaboration.copiedRoomCode": "房间码已复制",
     "tw.collaboration.editOwnerCostume": "你正在编辑这个造型",
     "tw.collaboration.editOwnerSound": "你正在编辑这个声音",
-    "tw.collaboration.giveEditingRightsTo": "交给 {username}"
+    "tw.collaboration.giveEditingRightsTo": "交给 {username}",
+    "tw.collaboration.transferAskCostume": "{username} 申请编辑这个造型",
+    "tw.collaboration.transferAskSound": "{username} 申请编辑这个声音",
+    "tw.collaboration.transferAccept": "接受",
+    "tw.collaboration.transferReject": "拒绝",
+    "tw.collaboration.transferRequest": "申请编辑",
+    "tw.collaboration.transferRequesting": "等待对方回应…",
+    "tw.collaboration.transferAccepted": "编辑权限已移交",
+    "tw.collaboration.transferRejected": "对方拒绝了编辑权限申请",
+    "tw.collaboration.transferTimeout": "编辑权限申请等待超时",
+    "tw.collaboration.transferOwnerLeft": "当前编辑者已离开",
+    "tw.collaboration.transferSent": "已发送编辑权限申请"
   }
 }

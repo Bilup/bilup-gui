@@ -207,6 +207,17 @@ class ClientSession extends Emitter {
         this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_GRANT, {key, targetId}));
     }
 
+    requestEditLockTransfer (key) {
+        this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_TRANSFER_REQUEST, {key}));
+    }
+
+    respondEditLockTransfer (requestId, accept) {
+        this.transport.sendToHost(makeCtrl(CTRL.EDIT_LOCK_TRANSFER_RESPONSE, {
+            requestId,
+            accept: Boolean(accept)
+        }));
+    }
+
     cancelJoinRequest () {
         // Tell the host we no longer want in, then stop the transport from
         // redialing (which would re-send HELLO and re-queue the request).
@@ -409,10 +420,13 @@ class ClientSession extends Emitter {
         this.lastAppliedSeq = envelope.seq;
 
         try {
-            this.applier.apply(envelope.type, envelope.payload, {
+            const applied = this.applier.apply(envelope.type, envelope.payload, {
                 clientId: envelope.clientId,
                 seq: envelope.seq
             });
+            if (envelope.type === OP.COSTUME_UPDATE || envelope.type === OP.SOUND_UPDATE) {
+                Promise.resolve(applied).then(() => this.emit('asset-applied', envelope));
+            }
         } catch (error) {
             this.emit('resync-needed', `failed to apply op ${envelope.seq}: ${error.message}`);
             return;
@@ -493,6 +507,12 @@ class ClientSession extends Emitter {
             break;
         case CTRL.EDIT_LOCK_DENIED:
             this.emit('edit-lock-denied', payload);
+            break;
+        case CTRL.EDIT_LOCK_TRANSFER_ASK:
+            this.emit('edit-lock-transfer-ask', payload);
+            break;
+        case CTRL.EDIT_LOCK_TRANSFER_RESULT:
+            this.emit('edit-lock-transfer-result', payload);
             break;
         case CTRL.RESYNC_REQUIRED:
             this.emit('resync-needed', 'host op log no longer covers our position');

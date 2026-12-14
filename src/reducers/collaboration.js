@@ -12,6 +12,8 @@ const SET_COLLABORATION_EXTENSION_REQUESTS = 'scratch-gui/collaboration/SET_COLL
 const SET_COLLABORATION_EDIT_LOCKS = 'scratch-gui/collaboration/SET_COLLABORATION_EDIT_LOCKS';
 const SET_COLLABORATION_SELF_ID = 'scratch-gui/collaboration/SET_COLLABORATION_SELF_ID';
 const SET_COLLABORATION_FOLLOWING = 'scratch-gui/collaboration/SET_COLLABORATION_FOLLOWING';
+const SET_COLLABORATION_LOCK_TRANSFER_ASKS = 'scratch-gui/collaboration/SET_COLLABORATION_LOCK_TRANSFER_ASKS';
+const SET_COLLABORATION_LOCK_TRANSFER_PENDING = 'scratch-gui/collaboration/SET_COLLABORATION_LOCK_TRANSFER_PENDING';
 const RESET_COLLABORATION = 'scratch-gui/collaboration/RESET_COLLABORATION';
 
 const initialState = {
@@ -29,7 +31,9 @@ const initialState = {
     extensionRequests: [],
     editLocks: [],
     selfId: null,
-    followingUserId: null
+    followingUserId: null,
+    lockTransferAsks: [],
+    lockTransferPendingKey: null
 };
 
 const reducer = (state = initialState, action) => {
@@ -76,6 +80,10 @@ const reducer = (state = initialState, action) => {
         return Object.assign({}, state, {selfId: action.selfId});
     case SET_COLLABORATION_FOLLOWING:
         return Object.assign({}, state, {followingUserId: action.userId});
+    case SET_COLLABORATION_LOCK_TRANSFER_ASKS:
+        return Object.assign({}, state, {lockTransferAsks: action.asks || []});
+    case SET_COLLABORATION_LOCK_TRANSFER_PENDING:
+        return Object.assign({}, state, {lockTransferPendingKey: action.key});
     case RESET_COLLABORATION:
         return Object.assign({}, initialState, {modalVisible: state.modalVisible});
     default:
@@ -117,6 +125,14 @@ const setCollaborationFollowing = userId => ({
     type: SET_COLLABORATION_FOLLOWING,
     userId
 });
+const setCollaborationLockTransferAsks = asks => ({
+    type: SET_COLLABORATION_LOCK_TRANSFER_ASKS,
+    asks
+});
+const setCollaborationLockTransferPending = key => ({
+    type: SET_COLLABORATION_LOCK_TRANSFER_PENDING,
+    key
+});
 const resetCollaboration = () => ({type: RESET_COLLABORATION});
 
 export {
@@ -134,6 +150,8 @@ export {
     SET_COLLABORATION_EDIT_LOCKS,
     SET_COLLABORATION_SELF_ID,
     SET_COLLABORATION_FOLLOWING,
+    SET_COLLABORATION_LOCK_TRANSFER_ASKS,
+    SET_COLLABORATION_LOCK_TRANSFER_PENDING,
     RESET_COLLABORATION,
     initialState as collaborationInitialState,
     openCollaborationModal,
@@ -150,6 +168,8 @@ export {
     setCollaborationEditLocks,
     setCollaborationSelfId,
     setCollaborationFollowing,
+    setCollaborationLockTransferAsks,
+    setCollaborationLockTransferPending,
     resetCollaboration
 };
 

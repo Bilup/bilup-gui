@@ -4,6 +4,7 @@ import {connect} from 'react-redux';
 
 import CollaborationModal from '../components/collaboration-modal/collaboration-modal.jsx';
 import CollaborationFollowing from '../components/collaboration-following/collaboration-following.jsx';
+import CollaborationTransferAsk from '../components/collaboration-transfer-ask/collaboration-transfer-ask.jsx';
 import CollaborationService from '../lib/collaboration/index.js';
 import showToast from '../lib/toast';
 import {activateTab} from '../reducers/editor-tab';
@@ -18,6 +19,8 @@ import {
     setCollaborationError,
     setCollaborationExtensionRequests,
     setCollaborationFollowing,
+    setCollaborationLockTransferAsks,
+    setCollaborationLockTransferPending,
     setCollaborationPendingRequests,
     setCollaborationPrivacy,
     setCollaborationRoom,
@@ -82,11 +85,15 @@ class CollaborationContainer extends React.Component {
         this.handleApproveExtension = this.handleApproveExtension.bind(this);
         this.handleDenyExtension = this.handleDenyExtension.bind(this);
         this.handleEditLocks = this.handleEditLocks.bind(this);
-        this.handleGrantEditLock = this.handleGrantEditLock.bind(this);
         this.handleToggleFollow = this.handleToggleFollow.bind(this);
         this.handleStopFollowing = this.handleStopFollowing.bind(this);
         this.handlePresenceActivity = this.handlePresenceActivity.bind(this);
         this.handleExtensionWaiting = this.handleExtensionWaiting.bind(this);
+        this.handleLockTransferAsk = this.handleLockTransferAsk.bind(this);
+        this.handleLockTransferResult = this.handleLockTransferResult.bind(this);
+        this.handleLockTransferPending = this.handleLockTransferPending.bind(this);
+        this.handleRespondLockTransfer = this.handleRespondLockTransfer.bind(this);
+        this.handleLockTransferTimeout = this.handleLockTransferTimeout.bind(this);
         this.handlePrivacy = this.handlePrivacy.bind(this);
         this.handleApprove = this.handleApprove.bind(this);
         this.handleDeny = this.handleDeny.bind(this);
@@ -124,6 +131,9 @@ class CollaborationContainer extends React.Component {
         this.service.on('edit-lock-denied', this.handleEditLocks);
         this.service.on('presence-editing-changed', this.handlePresenceActivity);
         this.service.on('extension-waiting', this.handleExtensionWaiting);
+        this.service.on('edit-lock-transfer-ask', this.handleLockTransferAsk);
+        this.service.on('edit-lock-transfer-result', this.handleLockTransferResult);
+        this.service.on('edit-lock-transfer-pending', this.handleLockTransferPending);
         this.syncFromService();
         this.service.setActivity({tab: this.props.activeTabIndex});
     }
@@ -161,6 +171,9 @@ class CollaborationContainer extends React.Component {
         this.service.off('edit-lock-denied', this.handleEditLocks);
         this.service.off('presence-editing-changed', this.handlePresenceActivity);
         this.service.off('extension-waiting', this.handleExtensionWaiting);
+        this.service.off('edit-lock-transfer-ask', this.handleLockTransferAsk);
+        this.service.off('edit-lock-transfer-result', this.handleLockTransferResult);
+        this.service.off('edit-lock-transfer-pending', this.handleLockTransferPending);
     }
 
     getUsersWithIdentity () {
@@ -294,10 +307,6 @@ class CollaborationContainer extends React.Component {
         this.props.onSetEditLocks(this.service.getEditLocks());
     }
 
-    handleGrantEditLock (key, targetId) {
-        this.service.grantEditLock(key, targetId);
-    }
-
     followActivity (activity, userId) {
         if (!activity || !activity.targetId) return;
         const vm = this.props.vm;
@@ -364,6 +373,42 @@ class CollaborationContainer extends React.Component {
             text: '扩展已提交，等待房主审核通过后才会加载。',
             duration: 3.5
         });
+    }
+
+    handleLockTransferAsk (ask) {
+        if (!this.mounted) return;
+        const asks = this.props.lockTransferAsks.filter(item => item.requestId !== ask.requestId);
+        asks.push(ask);
+        this.props.onSetLockTransferAsks(asks);
+    }
+
+    handleLockTransferPending ({key}) {
+        if (!this.mounted) return;
+        this.props.onSetLockTransferPending(key);
+    }
+
+    handleLockTransferResult ({accepted, reason}) {
+        if (!this.mounted) return;
+        this.props.onSetLockTransferPending(null);
+        let text = '编辑权限已移交';
+        if (!accepted) {
+            if (reason === 'timeout') text = '编辑权限申请等待超时';
+            else if (reason === 'owner-left') text = '当前编辑者已离开';
+            else text = '对方拒绝了编辑权限申请';
+        }
+        showToast({text, duration: 3.5});
+    }
+
+    handleRespondLockTransfer (requestId, accept) {
+        this.service.respondEditLockTransfer(requestId, accept);
+        this.handleLockTransferTimeout(requestId);
+    }
+
+    handleLockTransferTimeout (requestId) {
+        if (!this.mounted) return;
+        this.props.onSetLockTransferAsks(
+            this.props.lockTransferAsks.filter(item => item.requestId !== requestId)
+        );
     }
 
     handlePrivacy (privacy) {
@@ -496,7 +541,6 @@ class CollaborationContainer extends React.Component {
                     error={this.props.error}
                     errorCode={this.props.errorCode}
                     extensionRequests={this.props.extensionRequests}
-                    editLocks={this.props.editLocks}
                     selfId={this.props.selfId}
                     followingUserId={this.props.followingUserId}
                     isConnected={this.props.isConnected}
@@ -515,7 +559,6 @@ class CollaborationContainer extends React.Component {
                     onCreate={this.handleCreate}
                     onDeny={this.handleDeny}
                     onDenyExtension={this.handleDenyExtension}
-                    onGrantEditLock={this.handleGrantEditLock}
                     onKick={this.handleKick}
                     onToggleFollow={this.handleToggleFollow}
                     onJoin={this.handleJoin}
@@ -528,6 +571,12 @@ class CollaborationContainer extends React.Component {
                         onStop={this.handleStopFollowing}
                     />
                 ) : null}
+                <CollaborationTransferAsk
+                    asks={this.props.lockTransferAsks}
+                    onRespond={this.handleRespondLockTransfer}
+                    onTimeout={this.handleLockTransferTimeout}
+                    raised={Boolean(followedUser)}
+                />
             </React.Fragment>
         );
     }
@@ -544,9 +593,9 @@ CollaborationContainer.propTypes = {
     privacy: PropTypes.string,
     pendingRequests: PropTypes.array,
     extensionRequests: PropTypes.array,
-    editLocks: PropTypes.array,
     selfId: PropTypes.string,
     followingUserId: PropTypes.string,
+    lockTransferAsks: PropTypes.array,
     vm: PropTypes.object,
     waitingForApproval: PropTypes.bool,
     error: PropTypes.string,
@@ -566,6 +615,8 @@ CollaborationContainer.propTypes = {
     onSetEditLocks: PropTypes.func,
     onSetSelfId: PropTypes.func,
     onSetFollowing: PropTypes.func,
+    onSetLockTransferAsks: PropTypes.func,
+    onSetLockTransferPending: PropTypes.func,
     onActivateTab: PropTypes.func,
     onReset: PropTypes.func
 };
@@ -582,9 +633,9 @@ const mapStateToProps = state => {
         privacy: collaboration.privacy,
         pendingRequests: collaboration.pendingRequests,
         extensionRequests: collaboration.extensionRequests,
-        editLocks: collaboration.editLocks,
         selfId: collaboration.selfId,
         followingUserId: collaboration.followingUserId,
+        lockTransferAsks: collaboration.lockTransferAsks,
         vm: state.scratchGui.vm,
         waitingForApproval: collaboration.waitingForApproval,
         error: collaboration.error,
@@ -609,6 +660,8 @@ const mapDispatchToProps = dispatch => ({
     onSetEditLocks: locks => dispatch(setCollaborationEditLocks(locks)),
     onSetSelfId: selfId => dispatch(setCollaborationSelfId(selfId)),
     onSetFollowing: userId => dispatch(setCollaborationFollowing(userId)),
+    onSetLockTransferAsks: asks => dispatch(setCollaborationLockTransferAsks(asks)),
+    onSetLockTransferPending: key => dispatch(setCollaborationLockTransferPending(key)),
     onActivateTab: tab => dispatch(activateTab(tab)),
     onReset: () => dispatch(resetCollaboration())
 });
