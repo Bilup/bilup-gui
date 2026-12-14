@@ -37,7 +37,7 @@ const orderToasts = () => {
  * @param {Function} [options.onClick] Called when the toast body is clicked
  * @param {Function} [options.onTimeout] Called when the timeout expires
  * @param {Array.<object>} [options.buttons] Compact action buttons
- * @returns {{dismiss: function}} handle for dismissing the toast
+ * @returns {{dismiss: function, addButton: function}} handle for the toast
  */
 const showToast = ({
     text = '',
@@ -70,6 +70,9 @@ const showToast = ({
         toast.appendChild(imageElement);
     }
 
+    const actionRow = document.createElement('div');
+    actionRow.className = styles.actions;
+
     let dismissed = false;
     let timer = null;
     const dismiss = () => {
@@ -91,23 +94,22 @@ const showToast = ({
         }, 200);
     };
 
-    if (buttons.length > 0) {
-        const actionRow = document.createElement('div');
-        actionRow.className = styles.actions;
-        buttons.forEach((button, index) => {
-            const buttonElement = document.createElement('button');
-            buttonElement.className = index === 0 ? styles.actionPrimary : styles.action;
-            buttonElement.type = 'button';
-            buttonElement.textContent = button.label;
-            buttonElement.addEventListener('click', event => {
-                event.stopPropagation();
-                if (button.onClick) button.onClick();
-                if (button.dismiss !== false) dismiss();
-            });
-            actionRow.appendChild(buttonElement);
+    const addButton = (button, primary = false) => {
+        if (!actionRow.parentNode) toast.appendChild(actionRow);
+        const buttonElement = document.createElement('button');
+        buttonElement.className = primary ? styles.actionPrimary : styles.action;
+        buttonElement.type = 'button';
+        buttonElement.textContent = button.label;
+        buttonElement.addEventListener('click', event => {
+            event.stopPropagation();
+            if (button.onClick) button.onClick();
+            if (button.dismiss !== false) dismiss();
         });
-        toast.appendChild(actionRow);
-    }
+        actionRow.appendChild(buttonElement);
+        return buttonElement;
+    };
+
+    buttons.forEach((button, index) => addButton(button, index === 0));
 
     toast.addEventListener('click', () => {
         if (onClick) onClick();
@@ -129,7 +131,10 @@ const showToast = ({
         }, effectiveDuration * 1000);
     }
 
-    return {dismiss};
+    return {
+        dismiss,
+        addButton: (button, primary = false) => addButton(button, primary)
+    };
 };
 
 export default showToast;
