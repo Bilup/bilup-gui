@@ -1,16 +1,41 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import {FormattedMessage, FormattedDate, FormattedTime, FormattedRelative} from 'react-intl';
+import {defineMessages, FormattedDate, FormattedMessage, FormattedTime, injectIntl, intlShape} from 'react-intl';
+import {Download, RotateCcw, Trash2} from 'lucide-react';
+import classNames from 'classnames';
 import bindAll from 'lodash.bindall';
 import styles from './restore-point-modal.css';
 import {formatBytes} from '../../lib/tw-bytes-utils';
 import RestorePointAPI from '../../lib/tw-restore-point-api';
 import log from '../../lib/log';
-import exportIcon from './export.svg';
-import deleteIcon from './delete.svg';
 
-// Browser support is not perfect yet
-const relativeTimeSupported = () => typeof Intl !== 'undefined' && typeof Intl.RelativeTimeFormat !== 'undefined';
+const messages = defineMessages({
+    typeAuto: {
+        defaultMessage: 'Automatic',
+        description: 'Label for restore points that are created automatically',
+        id: 'tw.restorePoints.typeAuto'
+    },
+    typeManual: {
+        defaultMessage: 'Manual',
+        description: 'Label for restore points that are created manually',
+        id: 'tw.restorePoints.typeManual'
+    },
+    restore: {
+        defaultMessage: 'Restore',
+        description: 'Button that loads a restore point into the editor',
+        id: 'tw.restorePoints.restore'
+    },
+    export: {
+        defaultMessage: 'Export',
+        description: 'Button that downloads a restore point as a project file',
+        id: 'tw.restorePoints.export'
+    },
+    delete: {
+        defaultMessage: 'Delete',
+        description: 'Button that deletes a restore point',
+        id: 'tw.restorePoints.delete'
+    }
+});
 
 class RestorePoint extends React.Component {
     constructor (props) {
@@ -18,7 +43,8 @@ class RestorePoint extends React.Component {
         bindAll(this, [
             'handleClickDelete',
             'handleClickExport',
-            'handleClickLoad'
+            'handleClickLoad',
+            'handleKeyDown'
         ]);
         this.state = {
             thumbnail: null,
@@ -76,61 +102,93 @@ class RestorePoint extends React.Component {
         this.props.onClickExport(this.props.id);
     }
 
-    handleClickLoad () {
+    handleClickLoad (e) {
+        if (e) {
+            e.stopPropagation();
+        }
         this.props.onClickLoad(this.props.id);
+    }
+
+    handleKeyDown (e) {
+        if (e.target !== e.currentTarget) {
+            return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.handleClickLoad();
+        }
     }
 
     render () {
         const createdDate = new Date(this.props.created * 1000);
+        const {intl} = this.props;
+        const typeLabel = intl.formatMessage(
+            this.props.type === RestorePointAPI.TYPE_AUTOMATIC ? messages.typeAuto : messages.typeManual
+        );
+        const assetCount = Object.keys(this.props.assets).length;
+
         return (
             <div
                 tabIndex={0}
                 role="button"
                 className={styles.restorePoint}
                 onClick={this.handleClickLoad}
+                onKeyDown={this.handleKeyDown}
             >
-                <div className={styles.thumbnailContainer}>
-                    {this.state.error ? (
-                        <span className={styles.thumbnailPlaceholder}>
-                            {'?'}
-                        </span>
-                    ) : this.state.thumbnail ? (
-                        <img
-                            className={styles.thumbnailImage}
-                            src={this.state.thumbnail}
-                            draggable={false}
-                        />
-                    ) : null}
-                </div>
-
-                <div>
-                    <div className={styles.restorePointTitle}>
+                <div className={styles.projectCell}>
+                    <div className={styles.thumbnailContainer}>
+                        {this.state.error ? (
+                            <span className={styles.thumbnailPlaceholder}>
+                                {'?'}
+                            </span>
+                        ) : this.state.thumbnail ? (
+                            <img
+                                className={styles.thumbnailImage}
+                                src={this.state.thumbnail}
+                                alt=""
+                                draggable={false}
+                            />
+                        ) : null}
+                    </div>
+                    <div
+                        className={styles.restorePointTitle}
+                        title={this.props.title}
+                    >
                         {this.props.title}
                     </div>
+                </div>
 
-                    <div>
-                        {relativeTimeSupported() && (
-                            <span>
-                                <FormattedRelative value={createdDate} />
-                                {' ('}
-                            </span>
-                        )}
-                        <FormattedDate value={createdDate} />
-                        {', '}
-                        <FormattedTime value={createdDate} />
-                        {relativeTimeSupported() && ')'}
-                    </div>
+                <div className={styles.typeCell}>
+                    {typeLabel}
+                </div>
 
-                    <div>
+                <div className={styles.createdCell}>
+                    <FormattedDate
+                        value={createdDate}
+                        month="short"
+                        day="numeric"
+                    />
+                    {', '}
+                    <FormattedTime
+                        value={createdDate}
+                        hour="2-digit"
+                        minute="2-digit"
+                        hour12={false}
+                    />
+                </div>
+
+                <div className={styles.sizeCell}>
+                    <div className={styles.sizeValue}>
                         {formatBytes(this.totalSize)}
-                        {', '}
+                    </div>
+                    <div className={styles.sizeAssets}>
                         <FormattedMessage
                             defaultMessage="{n} assets"
                             // eslint-disable-next-line max-len
                             description="Describes how many assets (costumes and images) are in a restore point. {n} is replaced with a number like 406"
                             id="tw.restorePoints.assets"
                             values={{
-                                n: Object.keys(this.props.assets).length
+                                n: assetCount
                             }}
                         />
                     </div>
@@ -138,26 +196,46 @@ class RestorePoint extends React.Component {
 
                 <div className={styles.restorePointButtons}>
                     <button
+                        type="button"
                         className={styles.restorePointButton}
-                        onClick={this.handleClickExport}
-                        disabled={this.props.isExporting}
+                        onClick={this.handleClickLoad}
+                        title={intl.formatMessage(messages.restore)}
+                        aria-label={intl.formatMessage(messages.restore)}
                     >
-                        <img
-                            src={exportIcon}
-                            alt="Export"
-                            draggable={false}
+                        <RotateCcw
+                            aria-hidden="true"
+                            size={17}
+                            strokeWidth={1.75}
                         />
                     </button>
 
                     <button
+                        type="button"
                         className={styles.restorePointButton}
-                        onClick={this.handleClickDelete}
+                        onClick={this.handleClickExport}
+                        title={intl.formatMessage(messages.export)}
+                        aria-label={intl.formatMessage(messages.export)}
                         disabled={this.props.isExporting}
                     >
-                        <img
-                            src={deleteIcon}
-                            alt="Delete"
-                            draggable={false}
+                        <Download
+                            aria-hidden="true"
+                            size={17}
+                            strokeWidth={1.75}
+                        />
+                    </button>
+
+                    <button
+                        type="button"
+                        className={classNames(styles.restorePointButton, styles.deleteButton)}
+                        onClick={this.handleClickDelete}
+                        title={intl.formatMessage(messages.delete)}
+                        aria-label={intl.formatMessage(messages.delete)}
+                        disabled={this.props.isExporting}
+                    >
+                        <Trash2
+                            aria-hidden="true"
+                            size={17}
+                            strokeWidth={1.75}
                         />
                     </button>
                 </div>
@@ -167,9 +245,11 @@ class RestorePoint extends React.Component {
 }
 
 RestorePoint.propTypes = {
+    intl: intlShape,
     id: PropTypes.number.isRequired,
     title: PropTypes.string.isRequired,
     created: PropTypes.number.isRequired,
+    type: PropTypes.number.isRequired,
     projectSize: PropTypes.number.isRequired,
     thumbnailSize: PropTypes.number.isRequired,
     assets: PropTypes.shape({}).isRequired, // Record<string, number>
@@ -179,4 +259,4 @@ RestorePoint.propTypes = {
     onClickLoad: PropTypes.func.isRequired
 };
 
-export default RestorePoint;
+export default injectIntl(RestorePoint);
